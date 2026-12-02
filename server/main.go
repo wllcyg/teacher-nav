@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -100,6 +101,20 @@ func (rl *rateLimiter) clearFailure(username string) {
 	delete(rl.accLock, username)
 }
 
+type StudentDTO struct {
+	ID        int64  `json:"id"`
+	ClassID   int64  `json:"classId"`
+	Name      string `json:"name"`
+	StudentNo string `json:"studentNo"`
+	Note      string `json:"note"`
+}
+
+type ClassDTO struct {
+	ID       int64        `json:"id"`
+	Name     string       `json:"name"`
+	Students []StudentDTO `json:"students"`
+}
+
 func main() {
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
@@ -140,8 +155,16 @@ func main() {
 	mux.HandleFunc("POST /api/auth/register", app.handleRegister)
 	mux.HandleFunc("POST /api/auth/login", app.handleLogin)
 	mux.HandleFunc("GET /api/auth/me", app.requireAuth(app.handleMe))
+
+	// 班级与学生 CRUD 接口（users 1:N classes 1:N students）
 	mux.HandleFunc("GET /api/classes", app.requireAuth(app.handleGetClasses))
-	mux.HandleFunc("PUT /api/classes", app.requireAuth(app.handlePutClasses))
+	mux.HandleFunc("PUT /api/classes", app.requireAuth(app.handleSyncClasses))
+	mux.HandleFunc("POST /api/classes", app.requireAuth(app.handleCreateClass))
+	mux.HandleFunc("PATCH /api/classes/{id}", app.requireAuth(app.handleRenameClass))
+	mux.HandleFunc("DELETE /api/classes/{id}", app.requireAuth(app.handleDeleteClass))
+	mux.HandleFunc("POST /api/classes/{id}/students/batch", app.requireAuth(app.handleBatchAddStudents))
+	mux.HandleFunc("PATCH /api/students/{id}", app.requireAuth(app.handleUpdateStudent))
+	mux.HandleFunc("DELETE /api/students/{id}", app.requireAuth(app.handleDeleteStudent))
 
 	addr := os.Getenv("ADDR")
 	if addr == "" {
@@ -155,20 +178,62 @@ func main() {
 }
 
 func initDB(db *sql.DB) error {
-	_, err := db.Exec(`
-		PRAGMA journal_mode=WAL;
+	if _, err := db.Exec(`PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;`); err != nil {
+		return err
+	}
+
+	// 若存在旧版单 JSON 结构的 classes 表，自动重建为关系表
+	var hasNameCol bool
+	rows, err := db.Query(`PRAGMA table_info(classes)`)
+	if err == nil {
+		defer rows.Close()
+		var cid int
+		var colName, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		for rows.Next() {
+			if scanErr := rows.Scan(&cid, &colName, &colType, &notNull, &dflt, &pk); scanErr == nil {
+				if colName == "name" {
+					hasNameCol = true
+				}
+			}
+		}
+		if !hasNameCol {
+			_, _ = db.Exec(`DROP TABLE IF EXISTS classes;`)
+		}
+	}
+
+	_, err = db.Exec(`
 		CREATE TABLE IF NOT EXISTS users (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			username TEXT NOT NULL UNIQUE,
 			password_hash TEXT NOT NULL,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 		);
+
 		CREATE TABLE IF NOT EXISTS classes (
-			user_id INTEGER PRIMARY KEY,
-			data_json TEXT NOT NULL,
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL,
+			name TEXT NOT NULL,
+			sort_order INTEGER NOT NULL DEFAULT 0,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 		);
+		CREATE INDEX IF NOT EXISTS idx_classes_user_id ON classes(user_id);
+
+		CREATE TABLE IF NOT EXISTS students (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			class_id INTEGER NOT NULL,
+			name TEXT NOT NULL,
+			student_no TEXT NOT NULL DEFAULT '',
+			note TEXT NOT NULL DEFAULT '',
+			sort_order INTEGER NOT NULL DEFAULT 0,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE
+		);
+		CREATE INDEX IF NOT EXISTS idx_students_class_id ON students(class_id);
 	`)
 	return err
 }
@@ -177,7 +242,7 @@ func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -395,42 +460,334 @@ func (a *App) handleMe(w http.ResponseWriter, r *http.Request, userID int64, use
 	})
 }
 
-func (a *App) handleGetClasses(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
-	var dataJSON string
-	err := a.db.QueryRow("SELECT data_json FROM classes WHERE user_id = ?", userID).Scan(&dataJSON)
-	if errors.Is(err, sql.ErrNoRows) {
-		writeJSON(w, http.StatusOK, map[string]any{"classes": []any{}})
-		return
+func (a *App) listUserClasses(userID int64) ([]ClassDTO, error) {
+	rows, err := a.db.Query(
+		`SELECT id, name FROM classes WHERE user_id = ? ORDER BY sort_order ASC, id ASC`,
+		userID,
+	)
+	if err != nil {
+		return nil, err
 	}
+	defer rows.Close()
+
+	classes := []ClassDTO{}
+	classIndex := map[int64]int{}
+	for rows.Next() {
+		var c ClassDTO
+		if err := rows.Scan(&c.ID, &c.Name); err != nil {
+			return nil, err
+		}
+		c.Students = []StudentDTO{}
+		classIndex[c.ID] = len(classes)
+		classes = append(classes, c)
+	}
+
+	if len(classes) == 0 {
+		return classes, nil
+	}
+
+	sRows, err := a.db.Query(`
+		SELECT s.id, s.class_id, s.name, s.student_no, s.note
+		FROM students s
+		INNER JOIN classes c ON s.class_id = c.id
+		WHERE c.user_id = ?
+		ORDER BY s.sort_order ASC, s.id ASC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer sRows.Close()
+
+	for sRows.Next() {
+		var s StudentDTO
+		if err := sRows.Scan(&s.ID, &s.ClassID, &s.Name, &s.StudentNo, &s.Note); err != nil {
+			return nil, err
+		}
+		if idx, ok := classIndex[s.ClassID]; ok {
+			classes[idx].Students = append(classes[idx].Students, s)
+		}
+	}
+
+	return classes, nil
+}
+
+func (a *App) handleGetClasses(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	classes, err := a.listUserClasses(userID)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "读取班级失败"})
 		return
 	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(`{"classes":` + dataJSON + `}`))
+	writeJSON(w, http.StatusOK, map[string]any{"classes": classes})
 }
 
-func (a *App) handlePutClasses(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+func (a *App) handleSyncClasses(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
 	var body struct {
-		Classes json.RawMessage `json:"classes"`
+		Classes []struct {
+			Name     string   `json:"name"`
+			Students []string `json:"students"`
+		} `json:"classes"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Classes) == 0 {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "班级数据格式错误"})
 		return
 	}
 
-	_, err := a.db.Exec(`
-		INSERT INTO classes (user_id, data_json, updated_at)
-		VALUES (?, ?, CURRENT_TIMESTAMP)
-		ON CONFLICT(user_id) DO UPDATE SET
-			data_json = excluded.data_json,
-			updated_at = CURRENT_TIMESTAMP
-	`, userID, string(body.Classes))
+	tx, err := a.db.Begin()
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存班级失败"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "事务启动失败"})
+		return
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec(`DELETE FROM classes WHERE user_id = ?`, userID); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "同步班级失败"})
 		return
 	}
 
+	for cIdx, c := range body.Classes {
+		name := strings.TrimSpace(c.Name)
+		if name == "" {
+			continue
+		}
+		res, err := tx.Exec(
+			`INSERT INTO classes (user_id, name, sort_order) VALUES (?, ?, ?)`,
+			userID, name, cIdx,
+		)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存班级失败"})
+			return
+		}
+		cid, _ := res.LastInsertId()
+		for sIdx, sName := range c.Students {
+			trimmed := strings.TrimSpace(sName)
+			if trimmed == "" {
+				continue
+			}
+			if _, err := tx.Exec(
+				`INSERT INTO students (class_id, name, sort_order) VALUES (?, ?, ?)`,
+				cid, trimmed, sIdx,
+			); err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存学生失败"})
+				return
+			}
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "提交失败"})
+		return
+	}
+
+	classes, _ := a.listUserClasses(userID)
+	writeJSON(w, http.StatusOK, map[string]any{"classes": classes})
+}
+
+func (a *App) handleCreateClass(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	name := strings.TrimSpace(body.Name)
+	if name == "" || len([]rune(name)) > 30 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "班级名称不能为空且不超过 30 字"})
+		return
+	}
+
+	res, err := a.db.Exec(`INSERT INTO classes (user_id, name) VALUES (?, ?)`, userID, name)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "创建班级失败"})
+		return
+	}
+	id, _ := res.LastInsertId()
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"class": ClassDTO{ID: id, Name: name, Students: []StudentDTO{}},
+	})
+}
+
+func (a *App) handleRenameClass(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	classID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || classID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的班级 ID"})
+		return
+	}
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	name := strings.TrimSpace(body.Name)
+	if name == "" || len([]rune(name)) > 30 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "班级名称不能为空且不超过 30 字"})
+		return
+	}
+
+	res, err := a.db.Exec(
+		`UPDATE classes SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?`,
+		name, classID, userID,
+	)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "更新班级失败"})
+		return
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "班级不存在"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (a *App) handleDeleteClass(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	classID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || classID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的班级 ID"})
+		return
+	}
+	res, err := a.db.Exec(`DELETE FROM classes WHERE id = ? AND user_id = ?`, classID, userID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "删除班级失败"})
+		return
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "班级不存在"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (a *App) handleBatchAddStudents(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	classID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || classID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的班级 ID"})
+		return
+	}
+
+	var ownerID int64
+	if err := a.db.QueryRow(`SELECT user_id FROM classes WHERE id = ?`, classID).Scan(&ownerID); err != nil || ownerID != userID {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "班级不存在"})
+		return
+	}
+
+	var body struct {
+		Replace  bool `json:"replace"`
+		Students []struct {
+			Name      string `json:"name"`
+			StudentNo string `json:"studentNo"`
+			Note      string `json:"note"`
+		} `json:"students"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+
+	tx, err := a.db.Begin()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "事务启动失败"})
+		return
+	}
+	defer tx.Rollback()
+
+	if body.Replace {
+		if _, err := tx.Exec(`DELETE FROM students WHERE class_id = ?`, classID); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "清空旧名单失败"})
+			return
+		}
+	}
+
+	created := []StudentDTO{}
+	for idx, s := range body.Students {
+		name := strings.TrimSpace(s.Name)
+		if name == "" {
+			continue
+		}
+		stuNo := strings.TrimSpace(s.StudentNo)
+		note := strings.TrimSpace(s.Note)
+		res, err := tx.Exec(
+			`INSERT INTO students (class_id, name, student_no, note, sort_order) VALUES (?, ?, ?, ?, ?)`,
+			classID, name, stuNo, note, idx,
+		)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "导入学生失败"})
+			return
+		}
+		sid, _ := res.LastInsertId()
+		created = append(created, StudentDTO{
+			ID:        sid,
+			ClassID:   classID,
+			Name:      name,
+			StudentNo: stuNo,
+			Note:      note,
+		})
+	}
+
+	if err := tx.Commit(); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"students": created})
+}
+
+func (a *App) handleUpdateStudent(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	studentID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || studentID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的学生 ID"})
+		return
+	}
+
+	var body struct {
+		Name      string `json:"name"`
+		StudentNo string `json:"studentNo"`
+		Note      string `json:"note"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	name := strings.TrimSpace(body.Name)
+	if name == "" || len([]rune(name)) > 30 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "学生姓名不能为空"})
+		return
+	}
+
+	res, err := a.db.Exec(`
+		UPDATE students
+		SET name = ?, student_no = ?, note = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND class_id IN (SELECT id FROM classes WHERE user_id = ?)
+	`, name, strings.TrimSpace(body.StudentNo), strings.TrimSpace(body.Note), studentID, userID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "更新学生失败"})
+		return
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "学生不存在"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (a *App) handleDeleteStudent(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	studentID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || studentID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的学生 ID"})
+		return
+	}
+
+	res, err := a.db.Exec(`
+		DELETE FROM students
+		WHERE id = ? AND class_id IN (SELECT id FROM classes WHERE user_id = ?)
+	`, studentID, userID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "删除学生失败"})
+		return
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "学生不存在"})
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }

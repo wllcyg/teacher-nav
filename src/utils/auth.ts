@@ -1,4 +1,4 @@
-import type { ClassRoster } from './roster';
+import type { ClassRoster, StudentRecord } from './roster';
 
 export const AUTH_TOKEN_KEY = 'teacher_nav_token_v1';
 export const AUTH_USER_KEY = 'teacher_nav_user_v1';
@@ -6,6 +6,37 @@ export const AUTH_USER_KEY = 'teacher_nav_user_v1';
 export interface AuthUser {
   id: number;
   username: string;
+}
+
+interface CloudClassDTO {
+  id: number;
+  name: string;
+  students: {
+    id: number;
+    name: string;
+    studentNo?: string;
+    note?: string;
+  }[];
+}
+
+function mapCloudClasses(items: CloudClassDTO[]): ClassRoster[] {
+  return items.map((c) => {
+    const details: StudentRecord[] = (c.students || []).map((s) => ({
+      id: s.id,
+      name: s.name,
+      studentNo: s.studentNo || '',
+      note: s.note || '',
+    }));
+    const names = details.map((d) => d.name);
+    return {
+      id: `db-${c.id}`,
+      dbId: c.id,
+      name: c.name,
+      students: names,
+      studentDetails: details,
+      remaining: [...names],
+    };
+  });
 }
 
 export function getToken(): string | null {
@@ -46,30 +77,36 @@ export async function pullClassesFromCloud(): Promise<ClassRoster[] | null> {
     }
     if (!res.ok) return null;
     const data = await res.json();
-    return Array.isArray(data.classes) ? data.classes : null;
+    return Array.isArray(data.classes) ? mapCloudClasses(data.classes) : null;
   } catch {
     return null;
   }
 }
 
-export async function pushClassesToCloud(classes: ClassRoster[]): Promise<boolean> {
+export async function pushClassesToCloud(classes: ClassRoster[]): Promise<ClassRoster[] | null> {
   const token = getToken();
-  if (!token) return false;
+  if (!token) return null;
   try {
+    const payload = classes.map((c) => ({
+      name: c.name,
+      students: c.students,
+    }));
     const res = await fetch('/api/classes', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ classes }),
+      body: JSON.stringify({ classes: payload }),
     });
     if (res.status === 401) {
       clearAuth();
-      return false;
+      return null;
     }
-    return res.ok;
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data.classes) ? mapCloudClasses(data.classes) : null;
   } catch {
-    return false;
+    return null;
   }
 }
