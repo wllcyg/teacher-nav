@@ -1,0 +1,446 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ToolHeader from '../../components/ToolHeader.astro';
+---
+
+<Layout
+  title="函数图像速画器 · 青禾教研"
+  description="离线可用的数学函数图像与坐标系绘制工具，支持多函数对比、滚轮缩放平移、坐标读数与透明底 PNG 导出。"
+  bodyClass="cootab-bg-dawn text-slate-900"
+>
+  <ToolHeader activeTool="function-plot" />
+
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <div class="grid grid-cols-12 gap-5 items-start">
+      <!-- 左侧函数管理面板 -->
+      <section class="col-span-12 lg:col-span-4 glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-900/5 pb-3">
+          <div>
+            <h1 class="text-base font-semibold text-slate-900">函数图像速画</h1>
+            <p class="text-xs text-slate-500">支持滚轮缩放、拖拽平移与插图导出</p>
+          </div>
+          <button
+            id="addFnBtn"
+            type="button"
+            class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 cursor-pointer"
+          >
+            + 添加函数
+          </button>
+        </div>
+
+        <!-- 函数表达式列表 -->
+        <div id="fnList" class="space-y-2.5"></div>
+
+        <!-- 快捷函数模板 -->
+        <div>
+          <span class="block text-xs font-medium text-slate-700 mb-1.5">点击插入常用函数（填到第一条）</span>
+          <div class="flex flex-wrap gap-1.5">
+            {
+              ['x^2 - 2x - 3', '2x + 1', 'sin(x)', 'cos(x)', '1/x', 'sqrt(x)', 'abs(x)', '2^x'].map((expr) => (
+                <button
+                  type="button"
+                  data-sample={expr}
+                  class="sample-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 cursor-pointer"
+                >
+                  {expr}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- 显示选项与导出 -->
+        <div class="border-t border-slate-900/5 pt-3 space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 cursor-pointer">
+              <input id="gridCheck" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-indigo-600" />
+              <span>显示网格线</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 cursor-pointer">
+              <input id="transparentCheck" type="checkbox" class="h-3.5 w-3.5 rounded accent-indigo-600" />
+              <span>透明底导出</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="resetViewBtn"
+              type="button"
+              class="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+            >
+              复位坐标系 (1:1)
+            </button>
+            <button
+              id="exportPngBtn"
+              type="button"
+              class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 cursor-pointer"
+            >
+              导出高清 PNG
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧坐标系画布 -->
+      <section class="col-span-12 lg:col-span-8 glass-surface rounded-3xl p-4 sm:p-5 space-y-2.5">
+        <div class="flex items-center justify-between text-xs text-slate-600 px-1">
+          <span id="coordReadout" class="font-mono font-medium text-indigo-700">鼠标悬停画布查看 (x, y) 坐标</span>
+          <span class="hidden sm:inline text-slate-400">滚轮缩放 · 拖拽平移</span>
+        </div>
+
+        <div id="plotWrap" class="relative h-[460px] sm:h-[560px] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-inner">
+          <canvas id="plotCanvas" class="block h-full w-full cursor-grab active:cursor-grabbing"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { compileMathExpr } from '../../utils/mathExpr';
+
+  interface FnItem {
+    id: string;
+    expr: string;
+    color: string;
+    visible: boolean;
+  }
+
+  const PALETTE = ['#4F46E5', '#DC2626', '#059669', '#D97706', '#0284C7', '#9333EA'];
+
+  let fnItems: FnItem[] = [
+    { id: '1', expr: 'x^2 - 2x - 3', color: PALETTE[0], visible: true },
+    { id: '2', expr: '2x + 1', color: PALETTE[1], visible: true },
+  ];
+
+  // 视图状态：中心世界坐标 & 每单位像素数
+  let centerX = 0;
+  let centerY = 0;
+  let pxPerUnit = 46;
+  let hoverScreen: { x: number; y: number } | null = null;
+
+  const fnListEl = document.getElementById('fnList')!;
+  const addFnBtn = document.getElementById('addFnBtn') as HTMLButtonElement;
+  const gridCheck = document.getElementById('gridCheck') as HTMLInputElement;
+  const transparentCheck = document.getElementById('transparentCheck') as HTMLInputElement;
+  const resetViewBtn = document.getElementById('resetViewBtn') as HTMLButtonElement;
+  const exportPngBtn = document.getElementById('exportPngBtn') as HTMLButtonElement;
+  const coordReadout = document.getElementById('coordReadout')!;
+  const plotWrap = document.getElementById('plotWrap')!;
+  const canvas = document.getElementById('plotCanvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+
+  const niceStep = (pxTarget: number) => {
+    const raw = pxTarget / pxPerUnit;
+    const pow10 = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / pow10;
+    if (norm < 1.5) return 1 * pow10;
+    if (norm < 3.5) return 2 * pow10;
+    if (norm < 7.5) return 5 * pow10;
+    return 10 * pow10;
+  };
+
+  const toScreen = (wx: number, wy: number, w: number, h: number) => ({
+    sx: w / 2 + (wx - centerX) * pxPerUnit,
+    sy: h / 2 - (wy - centerY) * pxPerUnit,
+  });
+
+  const toWorld = (sx: number, sy: number, w: number, h: number) => ({
+    wx: centerX + (sx - w / 2) / pxPerUnit,
+    wy: centerY - (sy - h / 2) / pxPerUnit,
+  });
+
+  const drawPlot = (transparent = false) => {
+    const dpr = window.devicePixelRatio || 1;
+    const w = plotWrap.clientWidth;
+    const h = plotWrap.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (transparent) {
+      ctx.clearRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const step = niceStep(56);
+    const leftW = toWorld(0, 0, w, h).wx;
+    const rightW = toWorld(w, 0, w, h).wx;
+    const topW = toWorld(0, 0, w, h).wy;
+    const bottomW = toWorld(0, h, w, h).wy;
+
+    const firstX = Math.floor(leftW / step) * step;
+    const firstY = Math.floor(bottomW / step) * step;
+
+    // 网格线
+    if (gridCheck.checked) {
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = firstX; gx <= rightW; gx += step) {
+        const sx = toScreen(gx, 0, w, h).sx;
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+      }
+      for (let gy = firstY; gy <= topW; gy += step) {
+        const sy = toScreen(0, gy, w, h).sy;
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+      }
+      ctx.stroke();
+    }
+
+    // 坐标轴
+    const origin = toScreen(0, 0, w, h);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (origin.sy >= 0 && origin.sy <= h) {
+      ctx.moveTo(0, origin.sy);
+      ctx.lineTo(w, origin.sy);
+    }
+    if (origin.sx >= 0 && origin.sx <= w) {
+      ctx.moveTo(origin.sx, 0);
+      ctx.lineTo(origin.sx, h);
+    }
+    ctx.stroke();
+
+    // 刻度数字
+    ctx.fillStyle = '#64748B';
+    ctx.font = '11px ui-monospace, sans-serif';
+    const labelY = Math.min(h - 14, Math.max(14, origin.sy + 14));
+    ctx.textAlign = 'center';
+    for (let gx = firstX; gx <= rightW; gx += step) {
+      if (Math.abs(gx) < step * 0.001) continue;
+      const sx = toScreen(gx, 0, w, h).sx;
+      const txt = Number(gx.toFixed(4)).toString();
+      ctx.fillText(txt, sx, labelY);
+    }
+    const labelX = Math.min(w - 22, Math.max(18, origin.sx - 8));
+    ctx.textAlign = 'right';
+    for (let gy = firstY; gy <= topW; gy += step) {
+      if (Math.abs(gy) < step * 0.001) continue;
+      const sy = toScreen(0, gy, w, h).sy;
+      const txt = Number(gy.toFixed(4)).toString();
+      ctx.fillText(txt, labelX, sy + 4);
+    }
+
+    // 绘制函数曲线
+    for (const item of fnItems) {
+      if (!item.visible) continue;
+      const fn = compileMathExpr(item.expr);
+      if (!fn) continue;
+
+      ctx.save();
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+
+      let drawing = false;
+      let prevSy = 0;
+
+      for (let sx = 0; sx <= w; sx += 1.5) {
+        const wx = toWorld(sx, 0, w, h).wx;
+        const wy = fn(wx);
+        if (!Number.isFinite(wy)) {
+          drawing = false;
+          continue;
+        }
+        const sy = toScreen(wx, wy, w, h).sy;
+        // 渐近线跳跃保护（如 1/x 或 tan(x)）
+        if (drawing && Math.abs(sy - prevSy) > h * 0.85) {
+          drawing = false;
+        }
+        if (sy < -h * 2 || sy > h * 3) {
+          drawing = false;
+          prevSy = sy;
+          continue;
+        }
+        if (!drawing) {
+          ctx.moveTo(sx, sy);
+          drawing = true;
+        } else {
+          ctx.lineTo(sx, sy);
+        }
+        prevSy = sy;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 悬停十字准星
+    if (hoverScreen && !transparent) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(79, 70, 229, 0.28)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hoverScreen.x, 0);
+      ctx.lineTo(hoverScreen.x, h);
+      ctx.moveTo(0, hoverScreen.y);
+      ctx.lineTo(w, hoverScreen.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  };
+
+  const renderFnList = () => {
+    fnListEl.innerHTML = fnItems
+      .map(
+        (item, idx) => `
+        <div class="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2">
+          <span class="h-3.5 w-3.5 shrink-0 rounded-full" style="background:${item.color}"></span>
+          <span class="font-mono text-xs text-slate-400">y=</span>
+          <input
+            type="text"
+            value="${item.expr}"
+            data-fn-idx="${idx}"
+            placeholder="输入如 x^2 - 1"
+            class="min-w-0 flex-1 bg-transparent font-mono text-xs sm:text-sm text-slate-800 focus:outline-none"
+          />
+          <button
+            type="button"
+            data-del-fn="${idx}"
+            class="rounded-lg px-1.5 py-0.5 text-xs text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer ${
+              fnItems.length <= 1 ? 'hidden' : ''
+            }"
+            title="删除"
+          >
+            ×
+          </button>
+        </div>
+      `
+      )
+      .join('');
+  };
+
+  fnListEl.addEventListener('input', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.dataset.fnIdx === undefined) return;
+    const idx = Number(input.dataset.fnIdx);
+    if (fnItems[idx]) {
+      fnItems[idx].expr = input.value;
+      drawPlot();
+    }
+  });
+
+  fnListEl.addEventListener('click', (e) => {
+    const del = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-del-fn]');
+    if (!del || fnItems.length <= 1) return;
+    fnItems.splice(Number(del.dataset.delFn), 1);
+    renderFnList();
+    drawPlot();
+  });
+
+  addFnBtn.addEventListener('click', () => {
+    const color = PALETTE[fnItems.length % PALETTE.length];
+    fnItems.push({
+      id: String(Date.now()),
+      expr: 'sin(x)',
+      color,
+      visible: true,
+    });
+    renderFnList();
+    drawPlot();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.sample-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (fnItems[0]) {
+        fnItems[0].expr = btn.dataset.sample || 'x^2';
+        renderFnList();
+        drawPlot();
+      }
+    });
+  });
+
+  // 鼠标滚轮缩放 + 拖拽平移 + 坐标读数
+  let dragging = false;
+  let lastMouse = { x: 0, y: 0 };
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const w = plotWrap.clientWidth;
+    const h = plotWrap.clientHeight;
+    const before = toWorld(sx, sy, w, h);
+
+    const factor = Math.pow(0.999, e.deltaY);
+    pxPerUnit = Math.max(8, Math.min(320, pxPerUnit * factor));
+
+    const after = toWorld(sx, sy, w, h);
+    centerX += before.wx - after.wx;
+    centerY += before.wy - after.wy;
+    drawPlot();
+  });
+
+  canvas.addEventListener('mousedown', (e) => {
+    dragging = true;
+    lastMouse = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const w = plotWrap.clientWidth;
+    const h = plotWrap.clientHeight;
+
+    if (dragging) {
+      centerX -= (e.clientX - lastMouse.x) / pxPerUnit;
+      centerY += (e.clientY - lastMouse.y) / pxPerUnit;
+      lastMouse = { x: e.clientX, y: e.clientY };
+      drawPlot();
+      return;
+    }
+
+    if (sx >= 0 && sx <= w && sy >= 0 && sy <= h) {
+      hoverScreen = { x: sx, y: sy };
+      const pt = toWorld(sx, sy, w, h);
+      coordReadout.textContent = `坐标：(${pt.wx.toFixed(2)}, ${pt.wy.toFixed(2)})`;
+      drawPlot();
+    } else if (hoverScreen) {
+      hoverScreen = null;
+      coordReadout.textContent = '鼠标悬停画布查看 (x, y) 坐标';
+      drawPlot();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+  });
+
+  gridCheck.addEventListener('change', () => drawPlot());
+
+  resetViewBtn.addEventListener('click', () => {
+    centerX = 0;
+    centerY = 0;
+    pxPerUnit = 46;
+    drawPlot();
+  });
+
+  exportPngBtn.addEventListener('click', () => {
+    drawPlot(transparentCheck.checked);
+    const link = document.createElement('a');
+    link.download = `函数图像_${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    drawPlot(false);
+  });
+
+  window.addEventListener('resize', () => drawPlot());
+
+  renderFnList();
+  drawPlot();
+</script>

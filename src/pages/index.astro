@@ -60,6 +60,13 @@ const tools = [
     tag: '大屏板书',
     iconBg: 'bg-indigo-500/15 text-indigo-700 border-indigo-500/20',
   },
+  {
+    title: '函数图像',
+    desc: '多函数同屏对比 · 滚轮缩放与透明导出',
+    href: '/tools/function-plot',
+    tag: '数理作图',
+    iconBg: 'bg-violet-500/15 text-violet-700 border-violet-500/20',
+  },
 ];
 
 const wallpapers = [
@@ -172,7 +179,7 @@ const wallpapers = [
     </section>
 
     <!-- 磨砂微工具 Dock -->
-    <section class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+    <section class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
       {
         tools.map((tool, index) => (
           <a
@@ -228,6 +235,12 @@ const wallpapers = [
                   <rect width="18" height="12" x="3" y="4" rx="2" />
                   <path d="M2 20h20" />
                   <path d="m7 12 3-3 3 3 4-4" />
+                </svg>
+              )}
+              {index === 7 && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M3 3v18h18" />
+                  <path d="M7 15c2-6 4-8 6-2s4 4 6-6" />
                 </svg>
               )}
             </div>

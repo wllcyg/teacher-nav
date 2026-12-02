@@ -2,7 +2,15 @@
 import AccountButton from './AccountButton.astro';
 
 interface Props {
-  activeTool: 'roll-call' | 'timer' | 'grouping' | 'certificate' | 'noise-monitor' | 'copybook' | 'whiteboard';
+  activeTool:
+    | 'roll-call'
+    | 'timer'
+    | 'grouping'
+    | 'certificate'
+    | 'noise-monitor'
+    | 'copybook'
+    | 'whiteboard'
+    | 'function-plot';
 }
 
 const { activeTool } = Astro.props;
@@ -15,6 +23,7 @@ const tools = [
   { id: 'noise-monitor', label: '安静监测', href: '/tools/noise-monitor' },
   { id: 'copybook', label: 'A4 练习单', href: '/tools/copybook' },
   { id: 'whiteboard', label: '教学白板', href: '/tools/whiteboard' },
+  { id: 'function-plot', label: '函数图像', href: '/tools/function-plot' },
 ] as const;
 ---
 
