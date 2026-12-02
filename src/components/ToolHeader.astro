@@ -9,7 +9,7 @@ const { activeTool } = Astro.props;
 
 const tools = [
   { id: 'roll-call', label: '随机点名', href: '/tools/roll-call' },
-  { id: 'timer', label: '课堂倒计时', href: '/tools/timer' },
+  { id: 'timer', label: '倒计时', href: '/tools/timer' },
   { id: 'grouping', label: '一键分组', href: '/tools/grouping' },
   { id: 'certificate', label: '电子奖状', href: '/tools/certificate' },
   { id: 'noise-monitor', label: '安静监测', href: '/tools/noise-monitor' },
@@ -17,31 +17,27 @@ const tools = [
 ] as const;
 ---
 
-<header class="w-full border-b border-white/60 bg-white/60 backdrop-blur-xl">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-    <div class="flex items-center gap-3">
-      <a
-        href="/"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900"
-      >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-        <span>返回桌面</span>
-      </a>
-      <span class="hidden items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 sm:inline-flex">
-        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-        大屏投屏模式
-      </span>
-    </div>
+<header class="w-full border-b border-white/60 bg-white/65 backdrop-blur-xl">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <!-- 左侧返回 -->
+    <a
+      href="/"
+      class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/80 bg-white/80 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900"
+    >
+      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      <span>桌面</span>
+    </a>
 
-    <nav class="flex items-center gap-1 rounded-xl border border-white/70 bg-white/50 p-1 backdrop-blur-md">
+    <!-- 中间工具切换（单行不换行，窄屏可横向滑动） -->
+    <nav class="flex items-center gap-1 overflow-x-auto rounded-xl border border-white/75 bg-white/55 p-1 backdrop-blur-md no-scrollbar">
       {
         tools.map((t) => (
           <a
             href={t.href}
             class:list={[
-              'rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all',
+              'shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
               activeTool === t.id
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900',
@@ -53,10 +49,11 @@ const tools = [
       }
     </nav>
 
-    <div class="flex items-center gap-2">
+    <!-- 右侧功能区 -->
+    <div class="flex shrink-0 items-center gap-2">
       <a
         href="/classes"
-        class="hidden sm:inline-flex rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white"
+        class="hidden md:inline-flex shrink-0 whitespace-nowrap rounded-xl border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white"
       >
         班级管理
       </a>
@@ -64,13 +61,13 @@ const tools = [
       <button
         id="fullscreenBtn"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900 cursor-pointer"
+        class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900 cursor-pointer"
         title="切换全屏投屏"
       >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
         </svg>
-        <span class="hidden sm:inline" id="fullscreenLabel">全屏投屏</span>
+        <span class="hidden sm:inline" id="fullscreenLabel">全屏</span>
       </button>
     </div>
   </div>
@@ -82,7 +79,7 @@ const tools = [
 
   const syncLabel = () => {
     if (!label) return;
-    label.textContent = document.fullscreenElement ? '退出全屏' : '全屏投屏';
+    label.textContent = document.fullscreenElement ? '退出' : '全屏';
   };
 
   btn?.addEventListener('click', async () => {
