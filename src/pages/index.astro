@@ -89,17 +89,10 @@ const wallpapers = [
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
-    <!-- Cootab 居中大时钟 + 磨砂搜索区 -->
+  <main class="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9 space-y-7">
+    <!-- 磨砂搜索区 -->
     <section class="mx-auto max-w-2xl text-center">
-      <div id="clockDisplay" class="text-5xl sm:text-6xl font-bold tracking-tight text-slate-900/90 tabular-nums">
-        00:00
-      </div>
-      <p id="dateDisplay" class="mt-1.5 text-xs sm:text-sm font-medium text-slate-600">
-        加载中...
-      </p>
-
-      <div class="mt-6 mb-2.5 flex flex-wrap items-center justify-center gap-1.5" id="engineTabs">
+      <div class="mb-2.5 flex flex-wrap items-center justify-center gap-1.5" id="engineTabs">
         {
           SEARCH_ENGINES.map((engine, idx) => (
             <button
@@ -320,22 +313,6 @@ const wallpapers = [
     bing: (q) => `https://cn.bing.com/search?q=${encodeURIComponent(q)}`,
     baidu: (q) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}`,
   };
-
-  // Cootab 实时桌面时钟
-  const clockEl = document.getElementById('clockDisplay');
-  const dateEl = document.getElementById('dateDisplay');
-  const updateClock = () => {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    if (clockEl) clockEl.textContent = `${hh}:${mm}`;
-    const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-    if (dateEl) {
-      dateEl.textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${weekDays[now.getDay()]} · 祝你今日教学顺利`;
-    }
-  };
-  updateClock();
-  setInterval(updateClock, 15000);
 
   // 桌面壁纸切换
   const wpClasses = ['cootab-bg-dawn', 'cootab-bg-sage', 'cootab-bg-dusk'];
