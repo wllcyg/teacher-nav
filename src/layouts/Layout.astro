@@ -10,7 +10,7 @@ interface Props {
 const {
   title = '师享工作台 · 零广告教师教学导航与课堂工具箱',
   description = '专为一线教师打造的零广告纯净工作台，聚合官方教学平台、优质备课资源与免登录大屏随机点名、倒计时、分组工具。',
-  bodyClass = 'bg-slate-50 text-slate-900',
+  bodyClass = 'paper-canvas text-stone-900',
 } = Astro.props;
 ---
 
@@ -24,7 +24,7 @@ const {
     <meta name="description" content={description} />
     <title>{title}</title>
   </head>
-  <body class={`min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900 ${bodyClass}`}>
+  <body class={`min-h-screen antialiased selection:bg-emerald-900/10 selection:text-emerald-950 ${bodyClass}`}>
     <slot />
   </body>
 </html>

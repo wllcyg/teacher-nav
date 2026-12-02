@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+@layer base {
+  .paper-canvas {
+    background-color: #faf8f5;
+    background-image: radial-gradient(#e5dfd5 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .font-editorial {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  }
+}
