@@ -107,6 +107,13 @@ export function syncDetailsToStudents(cls: ClassRoster, details: StudentRecord[]
 
 export function loadClasses(): ClassRoster[] {
   try {
+    if (!localStorage.getItem('teacher_nav_token_v1')) {
+      localStorage.removeItem(CLASSES_KEY);
+      localStorage.removeItem(ACTIVE_CLASS_KEY);
+      localStorage.removeItem(ROSTER_KEY);
+      localStorage.removeItem('teacher_nav_groups_cache_v1');
+      return [];
+    }
     const raw = localStorage.getItem(CLASSES_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
