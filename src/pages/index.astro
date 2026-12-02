@@ -3,10 +3,10 @@ import Layout from '../layouts/Layout.astro';
 import { CATEGORIES, SEARCH_ENGINES, SITES, type BadgeTone } from '../data/sites';
 
 const badgeClassMap: Record<BadgeTone, string> = {
-  emerald: 'bg-[#EEF5F0] text-[#1E4D3B] border-[#D5E6DA]',
-  indigo: 'bg-[#F3EFE8] text-[#6D4C2F] border-[#E5DDD0]',
-  amber: 'bg-amber-50/90 text-amber-800 border-amber-200/80',
-  sky: 'bg-stone-100 text-stone-700 border-stone-200/80',
+  emerald: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/20',
+  indigo: 'bg-indigo-500/10 text-indigo-800 border-indigo-500/20',
+  amber: 'bg-amber-500/10 text-amber-800 border-amber-500/20',
+  sky: 'bg-sky-500/10 text-sky-800 border-sky-500/20',
 };
 
 const tools = [
@@ -15,162 +15,140 @@ const tools = [
     desc: '花名册本地保存 · 不重复抽取 · 教室大屏字号',
     href: '/tools/roll-call',
     tag: '投屏常用',
-    iconBg: 'bg-[#EEF5F0] text-[#1E4D3B] border-[#D5E6DA]',
+    iconBg: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
   },
   {
     title: '课堂倒计时',
     desc: '1/3/5/10分钟一键开启 · 结束柔和提示音',
     href: '/tools/timer',
     tag: '讨论小测',
-    iconBg: 'bg-amber-50 text-amber-800 border-amber-200/70',
+    iconBg: 'bg-indigo-500/15 text-indigo-700 border-indigo-500/20',
   },
   {
     title: '一键随机分组',
     desc: '共用班级名单 · 秒分小组 · 一键复制结果',
     href: '/tools/grouping',
     tag: '小组合作',
-    iconBg: 'bg-[#F3EFE8] text-[#5C4033] border-[#E2D9CB]',
+    iconBg: 'bg-sky-500/15 text-sky-700 border-sky-500/20',
   },
+];
+
+const wallpapers = [
+  { id: 'cootab-bg-dawn', label: '晨曦微光', dot: 'bg-indigo-400' },
+  { id: 'cootab-bg-sage', label: '青柠护眼', dot: 'bg-emerald-400' },
+  { id: 'cootab-bg-dusk', label: '落日柔紫', dot: 'bg-rose-400' },
 ];
 ---
 
 <Layout>
-  <header class="sticky top-0 z-30 border-b border-[#E8E2D9] bg-[#FAF8F5]/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-      <a href="/" class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E4D3B] text-[#FAF8F5] shadow-sm">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+  <!-- 极简悬浮顶栏 -->
+  <header class="sticky top-0 z-30 border-b border-white/50 bg-white/45 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
+      <a href="/" class="flex items-center gap-2.5">
+        <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900/90 text-white shadow-sm">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
           </svg>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-editorial text-lg font-bold tracking-tight text-stone-900">师享工作台</span>
-            <span class="hidden sm:inline-flex items-center rounded-full border border-[#D5E6DA] bg-[#EEF5F0] px-2 py-0.5 text-[11px] font-medium text-[#1E4D3B]">
-              零广告 · 纸感护眼
-            </span>
-          </div>
-          <p class="text-[11px] text-stone-500">一线教师备课导航与大屏课堂工具集</p>
-        </div>
+        <span class="text-sm sm:text-base font-semibold tracking-tight text-slate-900">师享工作台</span>
+        <span class="hidden sm:inline-flex items-center rounded-full bg-white/75 px-2 py-0.5 text-[11px] font-medium text-emerald-700 border border-white/80">
+          零广告桌面版
+        </span>
       </a>
 
-      <nav class="flex items-center gap-2">
+      <!-- 壁纸切换 + 快捷工具 -->
+      <div class="flex items-center gap-2">
+        <div class="hidden sm:flex items-center gap-1 rounded-full border border-white/70 bg-white/60 px-2 py-1 backdrop-blur-md">
+          {
+            wallpapers.map((wp) => (
+              <button
+                type="button"
+                data-wp={wp.id}
+                title={`切换壁纸：${wp.label}`}
+                class="wp-btn flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-all hover:bg-white cursor-pointer"
+              >
+                <span class={`h-2 w-2 rounded-full ${wp.dot}`}></span>
+                <span>{wp.label}</span>
+              </button>
+            ))
+          }
+        </div>
         <a
           href="/tools/roll-call"
-          class="rounded-xl border border-[#E2DBD0] bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-stone-700 shadow-xs transition-all hover:bg-stone-50 hover:text-stone-900"
+          class="rounded-xl border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-700 backdrop-blur-md transition-all hover:bg-white"
         >
-          随机点名
+          点名
         </a>
         <a
           href="/tools/timer"
-          class="rounded-xl bg-[#1E4D3B] px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#FAF8F5] shadow-xs transition-all hover:bg-[#163A2C]"
+          class="rounded-xl bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-all hover:bg-slate-900"
         >
-          课堂计时
+          计时
         </a>
-      </nav>
+      </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 space-y-6">
-    <!-- Bento 顶部核心工作区：左8列搜索 + 右4列课前便签 -->
-    <section class="grid grid-cols-12 gap-4">
-      <!-- 左侧 Bento：问候 + 聚合搜索 -->
-      <div class="col-span-12 lg:col-span-8 flex flex-col justify-between rounded-3xl border border-[#E8E2D9] bg-white p-5 sm:p-7 shadow-[0_2px_12px_-4px_rgba(68,54,39,0.06)]">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <div>
-            <p id="todayDateText" class="text-xs font-medium tracking-wide text-[#1E4D3B] uppercase">今日备课</p>
-            <h1 class="font-editorial mt-1 text-xl sm:text-2xl font-bold text-stone-900">
-              把时间留给教学，把琐事交给工具
-            </h1>
-          </div>
-          <div class="flex flex-wrap items-center gap-1 rounded-xl bg-[#F3EFE8] p-1" id="engineTabs">
-            {
-              SEARCH_ENGINES.map((engine, idx) => (
-                <button
-                  type="button"
-                  data-engine-id={engine.id}
-                  data-placeholder={engine.placeholder}
-                  class:list={[
-                    'engine-tab rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer',
-                    idx === 0
-                      ? 'bg-white text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900',
-                  ]}
-                >
-                  {engine.label}
-                </button>
-              ))
-            }
-          </div>
-        </div>
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
+    <!-- Cootab 居中大时钟 + 磨砂搜索区 -->
+    <section class="mx-auto max-w-2xl text-center">
+      <div id="clockDisplay" class="text-5xl sm:text-6xl font-bold tracking-tight text-slate-900/90 tabular-nums">
+        00:00
+      </div>
+      <p id="dateDisplay" class="mt-1.5 text-xs sm:text-sm font-medium text-slate-600">
+        加载中...
+      </p>
 
-        <div>
-          <form id="searchForm" class="relative">
-            <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-stone-400">
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-            </div>
-            <input
-              id="searchInput"
-              type="search"
-              autocomplete="off"
-              placeholder={SEARCH_ENGINES[0].placeholder}
-              class="w-full rounded-2xl border border-[#E2DBD0] bg-[#FAF8F5] py-3 pl-11 pr-24 text-sm text-stone-800 placeholder:text-stone-400 transition-all focus:border-[#1E4D3B] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1E4D3B]/10"
-            />
+      <div class="mt-6 mb-2.5 flex flex-wrap items-center justify-center gap-1.5" id="engineTabs">
+        {
+          SEARCH_ENGINES.map((engine, idx) => (
             <button
-              type="submit"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl bg-[#1E4D3B] px-4 py-2 text-xs sm:text-sm font-medium text-[#FAF8F5] transition-all hover:bg-[#163A2C] active:scale-[0.98] cursor-pointer"
+              type="button"
+              data-engine-id={engine.id}
+              data-placeholder={engine.placeholder}
+              class:list={[
+                'engine-tab rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer',
+                idx === 0
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-white/60 text-slate-700 border border-white/75 backdrop-blur-md hover:bg-white/90',
+              ]}
             >
-              直达搜索
+              {engine.label}
             </button>
-          </form>
-          <p class="mt-2.5 text-[11px] text-stone-400">
-            输入关键词实时过滤下方卡片 · 按回车使用所选引擎检索
-          </p>
-        </div>
+          ))
+        }
       </div>
 
-      <!-- 右侧 Bento：备课便签 / 课前清单 -->
-      <aside class="col-span-12 lg:col-span-4 flex flex-col justify-between rounded-3xl border border-[#E8E2D9] bg-[#FFFDF9] p-5 shadow-[0_2px_12px_-4px_rgba(68,54,39,0.06)]">
-        <div>
-          <div class="flex items-center justify-between border-b border-[#EFEAE1] pb-2.5">
-            <div class="flex items-center gap-2">
-              <span class="h-2 w-2 rounded-full bg-amber-600"></span>
-              <h2 class="font-editorial text-sm font-bold text-stone-900">今日备课便签</h2>
-            </div>
-            <span class="text-[11px] text-stone-400">本地自动保存</span>
-          </div>
-
-          <ul id="memoList" class="mt-3 space-y-1.5 max-h-[120px] overflow-y-auto pr-1 text-xs text-stone-700"></ul>
+      <form id="searchForm" class="relative">
+        <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-slate-500">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
         </div>
-
-        <form id="memoForm" class="mt-3 flex items-center gap-1.5">
-          <input
-            id="memoInput"
-            type="text"
-            maxlength="40"
-            placeholder="记一条课前提醒（回车添加）..."
-            class="flex-1 rounded-xl border border-[#E2DBD0] bg-white px-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[#1E4D3B] focus:outline-none"
-          />
-          <button
-            type="submit"
-            class="rounded-xl border border-[#E2DBD0] bg-[#F3EFE8] px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-[#EAE4DA] cursor-pointer"
-          >
-            添加
-          </button>
-        </form>
-      </aside>
+        <input
+          id="searchInput"
+          type="search"
+          autocomplete="off"
+          placeholder={SEARCH_ENGINES[0].placeholder}
+          class="glass-surface w-full rounded-2xl py-3.5 pl-11 pr-24 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:bg-white/90 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
+        />
+        <button
+          type="submit"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl bg-slate-900/90 px-4 py-2 text-xs sm:text-sm font-medium text-white shadow-sm transition-all hover:bg-slate-900 active:scale-[0.98] cursor-pointer"
+        >
+          搜索
+        </button>
+      </form>
     </section>
 
-    <!-- Bento 第二行：3 个紧致大屏微工具卡片 -->
+    <!-- 磨砂微工具 Dock -->
     <section class="grid gap-3.5 sm:grid-cols-3">
       {
         tools.map((tool, index) => (
           <a
             href={tool.href}
-            class="group flex items-center gap-4 rounded-2xl border border-[#E8E2D9] bg-white p-4 shadow-[0_2px_8px_-3px_rgba(68,54,39,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1E4D3B]/35 hover:shadow-md"
+            class="glass-card group flex items-center gap-3.5 rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5"
           >
             <div class={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${tool.iconBg}`}>
               {index === 0 && (
@@ -201,40 +179,40 @@ const tools = [
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-sm font-semibold text-stone-900 group-hover:text-[#1E4D3B] transition-colors">
+                <h2 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">
                   {tool.title}
-                </h3>
-                <span class="rounded-full bg-[#F3EFE8] px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                </h2>
+                <span class="rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-medium text-slate-600">
                   {tool.tag}
                 </span>
               </div>
-              <p class="mt-1 truncate text-xs text-stone-500">{tool.desc}</p>
+              <p class="mt-0.5 truncate text-xs text-slate-600">{tool.desc}</p>
             </div>
           </a>
         ))
       }
     </section>
 
-    <!-- Bento 第三区：精选教学资源导航 -->
-    <section class="rounded-3xl border border-[#E8E2D9] bg-white/80 p-5 sm:p-6 shadow-[0_2px_12px_-4px_rgba(68,54,39,0.05)]">
-      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#EFEAE1] pb-4">
+    <!-- 磨砂教学导航网格 -->
+    <section class="glass-surface rounded-3xl p-5 sm:p-6">
+      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 class="font-editorial text-lg font-bold text-stone-900">精选教学资源</h2>
-          <p class="text-xs text-stone-500">已筛除广告套娃站 · 点击星标可将常用网站置顶</p>
+          <h2 class="text-base font-semibold text-slate-900">精选教学导航</h2>
+          <p class="text-xs text-slate-600">支持关键词实时过滤，点亮星标即可置顶</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
           <button
             type="button"
             data-cat="all"
-            class="cat-tab rounded-xl bg-[#1E4D3B] px-3 py-1.5 text-xs font-medium text-[#FAF8F5] shadow-xs transition-all cursor-pointer"
+            class="cat-tab rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-all cursor-pointer"
           >
             全部 ({SITES.length})
           </button>
           <button
             type="button"
             data-cat="pinned"
-            class="cat-tab rounded-xl border border-[#E2DBD0] bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition-all hover:bg-stone-50 cursor-pointer"
+            class="cat-tab rounded-xl border border-white/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:bg-white cursor-pointer"
           >
             我的置顶
           </button>
@@ -243,7 +221,7 @@ const tools = [
               <button
                 type="button"
                 data-cat={cat.id}
-                class="cat-tab rounded-xl border border-[#E2DBD0] bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition-all hover:bg-stone-50 cursor-pointer"
+                class="cat-tab rounded-xl border border-white/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:bg-white cursor-pointer"
               >
                 {cat.label}
               </button>
@@ -259,7 +237,7 @@ const tools = [
               data-site-id={site.id}
               data-cat={site.category}
               data-search={`${site.name} ${site.description} ${site.badge}`.toLowerCase()}
-              class="site-card group flex flex-col justify-between rounded-2xl border border-[#E8E2D9] bg-[#FFFDFB] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1E4D3B]/35 hover:bg-white hover:shadow-md hover:shadow-stone-900/5"
+              class="site-card glass-card group flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5"
             >
               <div>
                 <div class="flex items-start justify-between gap-2">
@@ -270,7 +248,7 @@ const tools = [
                     type="button"
                     data-pin-btn={site.id}
                     title="置顶到最前"
-                    class="pin-btn rounded-lg p-1 text-stone-300 transition-colors hover:bg-[#F3EFE8] hover:text-amber-600 cursor-pointer"
+                    class="pin-btn rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/80 hover:text-amber-500 cursor-pointer"
                   >
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
@@ -284,10 +262,10 @@ const tools = [
                   rel="noopener noreferrer"
                   class="mt-2.5 block focus:outline-none"
                 >
-                  <h3 class="text-sm font-semibold text-stone-900 group-hover:text-[#1E4D3B] transition-colors line-clamp-1">
+                  <h3 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1">
                     {site.name}
                   </h3>
-                  <p class="mt-1 text-xs leading-relaxed text-stone-500 line-clamp-2">
+                  <p class="mt-1 text-xs leading-relaxed text-slate-600 line-clamp-2">
                     {site.description}
                   </p>
                 </a>
@@ -297,7 +275,7 @@ const tools = [
                 href={site.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="mt-3.5 flex items-center justify-between border-t border-[#EFEAE1] pt-2 text-[11px] text-stone-400 group-hover:text-[#1E4D3B] transition-colors"
+                class="mt-3.5 flex items-center justify-between border-t border-slate-900/5 pt-2 text-[11px] text-slate-500 group-hover:text-indigo-700 transition-colors"
               >
                 <span class="truncate">{new URL(site.url).hostname}</span>
                 <span>直达 →</span>
@@ -308,19 +286,19 @@ const tools = [
       </div>
 
       <!-- 空状态 -->
-      <div id="emptyState" class="hidden flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD7CA] bg-[#FAF8F5] py-12 text-center">
-        <div class="rounded-2xl bg-[#F3EFE8] p-3 text-stone-400">
+      <div id="emptyState" class="hidden flex-col items-center justify-center rounded-2xl border border-dashed border-slate-400/30 bg-white/40 py-12 text-center">
+        <div class="rounded-2xl bg-white/70 p-3 text-slate-500">
           <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
           </svg>
         </div>
-        <h3 class="mt-3 text-sm font-semibold text-stone-900">没有找到匹配的教学资源</h3>
-        <p class="mt-1 text-xs text-stone-500">试试换个关键词，或者按回车使用上方外部搜索引擎</p>
+        <h3 class="mt-3 text-sm font-semibold text-slate-900">没有找到匹配的教学资源</h3>
+        <p class="mt-1 text-xs text-slate-600">试试换个关键词，或按回车使用外部搜索引擎</p>
         <button
           id="resetFilterBtn"
           type="button"
-          class="mt-4 rounded-xl border border-[#E2DBD0] bg-white px-4 py-2 text-xs font-medium text-stone-700 shadow-xs transition-all hover:bg-stone-50 cursor-pointer"
+          class="mt-4 rounded-xl bg-white/80 px-4 py-2 text-xs font-medium text-slate-800 shadow-xs transition-all hover:bg-white cursor-pointer"
         >
           重置筛选条件
         </button>
@@ -328,14 +306,14 @@ const tools = [
     </section>
   </main>
 
-  <footer class="py-6 text-center text-xs text-stone-400">
-    师享工作台 · 纸感学院版 · 零广告教师导航与教室微工具
+  <footer class="py-6 text-center text-xs text-slate-500">
+    师享工作台 · 磨砂玻璃桌面版 · 零广告教师导航与教室微工具
   </footer>
 </Layout>
 
 <script>
   const PIN_KEY = 'teacher_nav_pins_v1';
-  const MEMO_KEY = 'teacher_nav_memo_v1';
+  const WP_KEY = 'teacher_nav_wallpaper_v1';
   const ENGINE_BUILDERS: Record<string, (q: string) => string> = {
     metaso: (q) => `https://metaso.cn/?q=${encodeURIComponent(q)}`,
     smartedu: (q) => `https://www.bing.com/search?q=${encodeURIComponent(`site:smartedu.cn ${q}`)}`,
@@ -343,91 +321,40 @@ const tools = [
     baidu: (q) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}`,
   };
 
-  // 今日日期显示
-  const dateEl = document.getElementById('todayDateText');
-  if (dateEl) {
+  // Cootab 实时桌面时钟
+  const clockEl = document.getElementById('clockDisplay');
+  const dateEl = document.getElementById('dateDisplay');
+  const updateClock = () => {
     const now = new Date();
-    const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-    dateEl.textContent = `${now.getMonth() + 1}月${now.getDate()}日 · ${weekDays[now.getDay()]} · 今日备课`;
-  }
-
-  // 备课便签逻辑
-  interface MemoItem {
-    id: string;
-    text: string;
-    done: boolean;
-  }
-
-  const DEFAULT_MEMOS: MemoItem[] = [
-    { id: '1', text: '准备第3节课随堂小测倒计时', done: false },
-    { id: '2', text: '下载下周同步课件与电子课本页码', done: false },
-  ];
-
-  let memos: MemoItem[] = DEFAULT_MEMOS;
-  try {
-    const saved = localStorage.getItem(MEMO_KEY);
-    if (saved) memos = JSON.parse(saved);
-  } catch {
-    memos = DEFAULT_MEMOS;
-  }
-
-  const memoList = document.getElementById('memoList');
-  const memoForm = document.getElementById('memoForm') as HTMLFormElement | null;
-  const memoInput = document.getElementById('memoInput') as HTMLInputElement | null;
-
-  const saveMemos = () => localStorage.setItem(MEMO_KEY, JSON.stringify(memos));
-
-  const renderMemos = () => {
-    if (!memoList) return;
-    if (memos.length === 0) {
-      memoList.innerHTML = '<li class="py-4 text-center text-stone-400">暂无便签，在下方记一条吧</li>';
-      return;
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+    const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    if (dateEl) {
+      dateEl.textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${weekDays[now.getDay()]} · 祝你今日教学顺利`;
     }
-    memoList.innerHTML = memos
-      .map(
-        (m) => `
-        <li class="group flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-[#F3EFE8]/70">
-          <label class="flex flex-1 items-center gap-2 cursor-pointer min-w-0">
-            <input type="checkbox" data-memo-toggle="${m.id}" ${m.done ? 'checked' : ''} class="h-3.5 w-3.5 rounded accent-[#1E4D3B]" />
-            <span class="truncate ${m.done ? 'line-through text-stone-400' : 'text-stone-700'}">${m.text}</span>
-          </label>
-          <button type="button" data-memo-del="${m.id}" class="opacity-0 group-hover:opacity-100 text-stone-400 hover:text-rose-600 px-1 cursor-pointer" title="删除">×</button>
-        </li>
-      `
-      )
-      .join('');
   };
+  updateClock();
+  setInterval(updateClock, 15000);
 
-  memoList?.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-    const toggleId = target.getAttribute('data-memo-toggle');
-    if (toggleId) {
-      memos = memos.map((m) => (m.id === toggleId ? { ...m, done: !m.done } : m));
-      saveMemos();
-      renderMemos();
-      return;
-    }
-    const delId = target.getAttribute('data-memo-del');
-    if (delId) {
-      memos = memos.filter((m) => m.id !== delId);
-      saveMemos();
-      renderMemos();
-    }
+  // 桌面壁纸切换
+  const wpClasses = ['cootab-bg-dawn', 'cootab-bg-sage', 'cootab-bg-dusk'];
+  const applyWallpaper = (wpId: string) => {
+    const target = wpClasses.includes(wpId) ? wpId : 'cootab-bg-dawn';
+    wpClasses.forEach((cls) => document.body.classList.remove(cls));
+    document.body.classList.add(target);
+    localStorage.setItem(WP_KEY, target);
+    document.querySelectorAll<HTMLButtonElement>('.wp-btn').forEach((b) => {
+      b.classList.toggle('bg-white', b.dataset.wp === target);
+      b.classList.toggle('shadow-xs', b.dataset.wp === target);
+    });
+  };
+  applyWallpaper(localStorage.getItem(WP_KEY) || 'cootab-bg-dawn');
+  document.querySelectorAll<HTMLButtonElement>('.wp-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyWallpaper(btn.dataset.wp || 'cootab-bg-dawn'));
   });
 
-  memoForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = (memoInput?.value || '').trim();
-    if (!text) return;
-    memos = [{ id: String(Date.now()), text, done: false }, ...memos];
-    if (memoInput) memoInput.value = '';
-    saveMemos();
-    renderMemos();
-  });
-
-  renderMemos();
-
-  // 导航搜索与置顶逻辑
+  // 搜索与导航过滤
   let activeEngine = 'metaso';
   let activeCategory = 'all';
   let pins: string[] = [];
@@ -451,8 +378,8 @@ const tools = [
       const id = btn.dataset.pinBtn || '';
       const active = pins.includes(id);
       const svg = btn.querySelector('svg');
-      btn.classList.toggle('text-amber-600', active);
-      btn.classList.toggle('text-stone-300', !active);
+      btn.classList.toggle('text-amber-500', active);
+      btn.classList.toggle('text-slate-400', !active);
       if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
     });
   };
@@ -496,8 +423,8 @@ const tools = [
       engineTabs.forEach((t) => {
         const isActive = t === tab;
         t.className = isActive
-          ? 'engine-tab rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer bg-white text-stone-900 shadow-xs'
-          : 'engine-tab rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer text-stone-600 hover:text-stone-900';
+          ? 'engine-tab rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer bg-slate-900 text-white shadow-sm'
+          : 'engine-tab rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer bg-white/60 text-slate-700 border border-white/75 backdrop-blur-md hover:bg-white/90';
       });
     });
   });
@@ -508,8 +435,8 @@ const tools = [
       categoryTabs.forEach((t) => {
         const isActive = t === tab;
         t.className = isActive
-          ? 'cat-tab rounded-xl bg-[#1E4D3B] px-3 py-1.5 text-xs font-medium text-[#FAF8F5] shadow-xs transition-all cursor-pointer'
-          : 'cat-tab rounded-xl border border-[#E2DBD0] bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition-all hover:bg-stone-50 cursor-pointer';
+          ? 'cat-tab rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-all cursor-pointer'
+          : 'cat-tab rounded-xl border border-white/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:bg-white cursor-pointer';
       });
       applyFilter();
     });

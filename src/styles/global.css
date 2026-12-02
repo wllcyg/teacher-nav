@@ -1,13 +1,53 @@
 @import "tailwindcss";
 
 @layer base {
-  .paper-canvas {
-    background-color: #faf8f5;
-    background-image: radial-gradient(#e5dfd5 1px, transparent 1px);
-    background-size: 24px 24px;
+  /* 默认 Cootab 晨曦磨砂桌面渐变壁纸 */
+  .cootab-bg-dawn {
+    background-color: #eef2f6;
+    background-image:
+      radial-gradient(at 15% 15%, rgba(165, 180, 252, 0.45) 0px, transparent 50%),
+      radial-gradient(at 85% 20%, rgba(167, 243, 208, 0.42) 0px, transparent 48%),
+      radial-gradient(at 70% 85%, rgba(253, 230, 138, 0.35) 0px, transparent 50%),
+      radial-gradient(at 20% 80%, rgba(186, 230, 253, 0.45) 0px, transparent 50%);
+    background-attachment: fixed;
   }
 
-  .font-editorial {
-    font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  .cootab-bg-sage {
+    background-color: #edf3ef;
+    background-image:
+      radial-gradient(at 20% 10%, rgba(110, 231, 183, 0.32) 0px, transparent 52%),
+      radial-gradient(at 85% 30%, rgba(147, 197, 253, 0.35) 0px, transparent 50%),
+      radial-gradient(at 50% 90%, rgba(217, 249, 157, 0.28) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  .cootab-bg-dusk {
+    background-color: #f3eff6;
+    background-image:
+      radial-gradient(at 15% 20%, rgba(251, 207, 232, 0.45) 0px, transparent 50%),
+      radial-gradient(at 85% 15%, rgba(196, 181, 253, 0.42) 0px, transparent 50%),
+      radial-gradient(at 55% 85%, rgba(253, 216, 177, 0.4) 0px, transparent 52%);
+    background-attachment: fixed;
+  }
+
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 8px 32px -8px rgba(15, 23, 42, 0.08);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06);
+  }
+
+  .glass-card:hover {
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.11);
   }
 }
