@@ -5,31 +5,81 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
 <Layout
   title="课堂随机点名 · 青禾教研"
-  description="免登录的教室大屏随机点名工具，支持导入班级花名册、不重复抽取与全屏投屏。"
-  bodyClass="bg-[#F2F7F4] text-slate-900"
+  description="免登录的教室大屏随机点名工具，支持多班级切换、按格式粘贴花名册、纯学号抽取与全屏投屏。"
+  bodyClass="cootab-bg-sage text-slate-900"
 >
   <ToolHeader activeTool="roll-call" />
 
-  <main class="mx-auto flex max-w-4xl flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
-    <div class="w-full rounded-3xl border border-emerald-900/10 bg-white p-6 sm:p-10 shadow-xl shadow-emerald-950/5 text-center">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 text-xs sm:text-sm text-slate-500">
-        <div class="flex items-center gap-2">
-          <span class="font-medium text-slate-700">当前抽取模式：</span>
+  <main class="mx-auto flex max-w-4xl flex-col items-center px-4 py-8 sm:px-6 sm:py-10">
+    <div class="w-full rounded-3xl border border-white/80 bg-white/85 backdrop-blur-xl p-6 sm:p-10 shadow-xl shadow-slate-900/5 text-center">
+      <!-- 顶部控制栏：班级切换 / 学号模式 / 抽取设置 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 pb-4 text-xs sm:text-sm text-slate-600">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 模式切换 -->
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5">
+            <button
+              id="modeNameBtn"
+              type="button"
+              class="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-900 shadow-xs cursor-pointer"
+            >
+              花名册模式
+            </button>
+            <button
+              id="modeNumberBtn"
+              type="button"
+              class="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              纯学号模式
+            </button>
+          </div>
+
+          <!-- 班级下拉（花名册模式） -->
+          <div id="classSelectWrap" class="flex items-center gap-1.5">
+            <select
+              id="classSelect"
+              class="rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs sm:text-sm font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
+            ></select>
+            <button
+              id="newClassBtn"
+              type="button"
+              title="新建班级"
+              class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
+            >
+              + 班级
+            </button>
+          </div>
+
+          <!-- 学号范围（纯学号模式） -->
+          <div id="numberRangeWrap" class="hidden items-center gap-1.5">
+            <span>学号 1 ~</span>
+            <input
+              id="maxNumberInput"
+              type="number"
+              min="2"
+              max="200"
+              value="45"
+              class="w-16 rounded-xl border border-slate-200 bg-white px-2 py-1 text-center text-xs sm:text-sm font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
+            />
+            <span>号</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
           <select
             id="countSelect"
-            class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700 focus:border-emerald-500 focus:outline-none"
+            class="rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs sm:text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
           >
-            <option value="1">每次抽 1 人</option>
-            <option value="2">每次抽 2 人</option>
-            <option value="3">每次抽 3 人</option>
-            <option value="5">每次抽 5 人</option>
+            <option value="1">抽 1 人</option>
+            <option value="2">抽 2 人</option>
+            <option value="3">抽 3 人</option>
+            <option value="5">抽 5 人</option>
           </select>
-          <label class="ml-2 inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input id="noRepeatCheck" type="checkbox" checked class="h-4 w-4 rounded accent-emerald-600" />
-            <span>不重复抽取</span>
+            <span>不重复</span>
           </label>
+          <span id="remainingText" class="font-medium text-emerald-700">剩余 15 / 15</span>
         </div>
-        <div id="remainingText" class="font-medium text-emerald-700">剩余 15 / 15 人</div>
       </div>
 
       <!-- 大屏核心展示区 -->
@@ -53,35 +103,68 @@ import ToolHeader from '../../components/ToolHeader.astro';
           type="button"
           class="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm sm:text-base font-medium text-slate-700 transition-all hover:bg-slate-50 cursor-pointer"
         >
-          重置名单
+          重置本轮
         </button>
         <button
           id="toggleRosterBtn"
           type="button"
           class="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm sm:text-base font-medium text-slate-700 transition-all hover:bg-slate-50 cursor-pointer"
         >
-          编辑班级名单
+          粘贴/编辑名单
         </button>
       </div>
     </div>
 
-    <!-- 名单编辑抽屉 -->
+    <!-- 名单粘贴编辑抽屉 -->
     <section
       id="rosterPanel"
-      class="mt-6 hidden w-full rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm"
+      class="mt-6 hidden w-full rounded-2xl border border-white/80 bg-white/90 backdrop-blur-xl p-5 sm:p-6 shadow-lg shadow-slate-900/5"
     >
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h2 class="text-sm font-semibold text-slate-900">班级花名册（自动保存在本地浏览器）</h2>
-          <p class="text-xs text-slate-500">支持换行、空格或逗号分隔姓名，与“一键分组”工具共用名单</p>
+          <h2 class="text-sm font-semibold text-slate-900">粘贴班级名单（自动去重并保存在本地）</h2>
+          <p class="text-xs text-slate-500">
+            支持 <strong>换行</strong>、<strong>英文逗号 (,)</strong>、<strong>中文逗号 (，)</strong>、<strong>顿号 (、)</strong>、<strong>空格</strong> 或直接从 Excel 复制整列粘贴
+          </p>
         </div>
+        <span id="parsedCountBadge" class="rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+          已识别 0 人
+        </span>
       </div>
+
+      <div class="mb-3 flex items-center gap-2">
+        <label class="text-xs font-medium text-slate-600 shrink-0">班级名称：</label>
+        <input
+          id="classNameInput"
+          type="text"
+          maxlength="20"
+          placeholder="例如：高一(3)班"
+          class="w-48 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
+        />
+        <button
+          id="deleteClassBtn"
+          type="button"
+          class="ml-auto rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+        >
+          删除当前班级
+        </button>
+      </div>
+
       <textarea
         id="rosterInput"
         rows="5"
-        class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+        placeholder="示例：&#10;张三, 李四, 王五&#10;或每行一个名字"
+        class="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
       ></textarea>
-      <div class="mt-3 flex justify-end gap-2">
+
+      <div class="mt-3 flex items-center justify-end gap-2">
+        <button
+          id="cancelRosterBtn"
+          type="button"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+        >
+          收起
+        </button>
         <button
           id="saveRosterBtn"
           type="button"
@@ -95,10 +178,18 @@ import ToolHeader from '../../components/ToolHeader.astro';
 </Layout>
 
 <script>
-  import { loadRoster, parseRosterText, saveRoster } from '../../utils/roster';
+  import {
+    getActiveClassId,
+    loadClasses,
+    parseRosterText,
+    saveClasses,
+    type ClassRoster,
+  } from '../../utils/roster';
 
-  let roster = loadRoster();
-  let pool = [...roster];
+  let classes: ClassRoster[] = loadClasses();
+  let activeClassId = getActiveClassId(classes);
+  let mode: 'name' | 'number' = 'name';
+  let numberPool: string[] = [];
   let rollingTimer: number | null = null;
 
   const resultStage = document.getElementById('resultStage')!;
@@ -107,13 +198,71 @@ import ToolHeader from '../../components/ToolHeader.astro';
   const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
   const countSelect = document.getElementById('countSelect') as HTMLSelectElement;
   const noRepeatCheck = document.getElementById('noRepeatCheck') as HTMLInputElement;
+
+  const modeNameBtn = document.getElementById('modeNameBtn') as HTMLButtonElement;
+  const modeNumberBtn = document.getElementById('modeNumberBtn') as HTMLButtonElement;
+  const classSelectWrap = document.getElementById('classSelectWrap')!;
+  const numberRangeWrap = document.getElementById('numberRangeWrap')!;
+  const classSelect = document.getElementById('classSelect') as HTMLSelectElement;
+  const newClassBtn = document.getElementById('newClassBtn') as HTMLButtonElement;
+  const maxNumberInput = document.getElementById('maxNumberInput') as HTMLInputElement;
+
   const toggleRosterBtn = document.getElementById('toggleRosterBtn') as HTMLButtonElement;
   const rosterPanel = document.getElementById('rosterPanel')!;
   const rosterInput = document.getElementById('rosterInput') as HTMLTextAreaElement;
+  const classNameInput = document.getElementById('classNameInput') as HTMLInputElement;
+  const parsedCountBadge = document.getElementById('parsedCountBadge')!;
+  const deleteClassBtn = document.getElementById('deleteClassBtn') as HTMLButtonElement;
+  const cancelRosterBtn = document.getElementById('cancelRosterBtn') as HTMLButtonElement;
   const saveRosterBtn = document.getElementById('saveRosterBtn') as HTMLButtonElement;
 
+  const getCurrentClass = () =>
+    classes.find((c) => c.id === activeClassId) || classes[0];
+
+  const getNumberSource = () => {
+    const max = Math.max(2, Math.min(200, Number(maxNumberInput.value) || 45));
+    return Array.from({ length: max }, (_, i) => `${i + 1} 号`);
+  };
+
+  const resetNumberPool = () => {
+    numberPool = getNumberSource();
+  };
+
+  const getAllItems = () =>
+    mode === 'name' ? getCurrentClass().students : getNumberSource();
+
+  const getPool = () =>
+    mode === 'name' ? getCurrentClass().remaining : numberPool;
+
+  const setPool = (next: string[]) => {
+    if (mode === 'name') {
+      getCurrentClass().remaining = next;
+      saveClasses(classes, activeClassId);
+    } else {
+      numberPool = next;
+    }
+  };
+
+  const renderClassSelect = () => {
+    classSelect.innerHTML = classes
+      .map(
+        (c) =>
+          `<option value="${c.id}" ${c.id === activeClassId ? 'selected' : ''}>${c.name} (${c.students.length}人)</option>`
+      )
+      .join('');
+    deleteClassBtn.disabled = classes.length <= 1;
+    deleteClassBtn.classList.toggle('opacity-40', classes.length <= 1);
+  };
+
   const updateRemaining = () => {
-    remainingText.textContent = `剩余 ${pool.length} / ${roster.length} 人`;
+    const total = getAllItems().length;
+    const rem = getPool().length;
+    remainingText.textContent = `剩余 ${rem} / ${total}`;
+  };
+
+  const renderIdle = (text = '准备就绪') => {
+    resultStage.innerHTML = `<span class="text-5xl sm:text-7xl font-bold tracking-wider text-slate-800">${text}</span>`;
+    pickBtn.textContent = '开始抽取';
   };
 
   const renderNames = (names: string[], highlight = false) => {
@@ -142,10 +291,87 @@ import ToolHeader from '../../components/ToolHeader.astro';
     return picked;
   };
 
+  const syncParsedCount = () => {
+    const count = parseRosterText(rosterInput.value).length;
+    parsedCountBadge.textContent = `已识别 ${count} 人`;
+  };
+
+  const switchMode = (nextMode: 'name' | 'number') => {
+    mode = nextMode;
+    const isName = mode === 'name';
+    modeNameBtn.className = isName
+      ? 'rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-900 shadow-xs cursor-pointer'
+      : 'rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+    modeNumberBtn.className = !isName
+      ? 'rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-900 shadow-xs cursor-pointer'
+      : 'rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+
+    classSelectWrap.classList.toggle('hidden', !isName);
+    classSelectWrap.classList.toggle('flex', isName);
+    numberRangeWrap.classList.toggle('hidden', isName);
+    numberRangeWrap.classList.toggle('flex', !isName);
+    toggleRosterBtn.classList.toggle('hidden', !isName);
+    if (!isName) {
+      rosterPanel.classList.add('hidden');
+      resetNumberPool();
+    }
+    renderIdle();
+    updateRemaining();
+  };
+
+  modeNameBtn.addEventListener('click', () => switchMode('name'));
+  modeNumberBtn.addEventListener('click', () => switchMode('number'));
+
+  maxNumberInput.addEventListener('change', () => {
+    resetNumberPool();
+    renderIdle();
+    updateRemaining();
+  });
+
+  classSelect.addEventListener('change', () => {
+    activeClassId = classSelect.value;
+    saveClasses(classes, activeClassId);
+    renderIdle();
+    updateRemaining();
+    if (!rosterPanel.classList.contains('hidden')) {
+      const curr = getCurrentClass();
+      classNameInput.value = curr.name;
+      rosterInput.value = curr.students.join('\n');
+      syncParsedCount();
+    }
+  });
+
+  newClassBtn.addEventListener('click', () => {
+    const newId = `cls-${Date.now()}`;
+    const newCls: ClassRoster = {
+      id: newId,
+      name: `新班级 ${classes.length + 1}`,
+      students: [],
+      remaining: [],
+    };
+    classes.push(newCls);
+    activeClassId = newId;
+    saveClasses(classes, activeClassId);
+    renderClassSelect();
+    classNameInput.value = newCls.name;
+    rosterInput.value = '';
+    syncParsedCount();
+    rosterPanel.classList.remove('hidden');
+    rosterInput.focus();
+    updateRemaining();
+  });
+
   pickBtn.addEventListener('click', () => {
     if (rollingTimer !== null) return;
-    if (pool.length === 0) {
-      pool = [...roster];
+    const all = getAllItems();
+    if (all.length === 0) {
+      rosterPanel.classList.remove('hidden');
+      rosterInput.focus();
+      return;
+    }
+
+    if (getPool().length === 0) {
+      setPool([...all]);
     }
 
     const count = Number(countSelect.value) || 1;
@@ -155,15 +381,15 @@ import ToolHeader from '../../components/ToolHeader.astro';
     let ticks = 0;
     rollingTimer = window.setInterval(() => {
       ticks++;
-      renderNames(pickRandom(roster, count), false);
+      renderNames(pickRandom(all, count), false);
       if (ticks >= 14) {
         if (rollingTimer !== null) clearInterval(rollingTimer);
         rollingTimer = null;
 
-        const source = noRepeatCheck.checked ? pool : roster;
+        const source = noRepeatCheck.checked ? getPool() : all;
         const chosen = pickRandom(source, count);
         if (noRepeatCheck.checked) {
-          pool = pool.filter((name) => !chosen.includes(name));
+          setPool(getPool().filter((name) => !chosen.includes(name)));
         }
 
         renderNames(chosen, true);
@@ -175,29 +401,53 @@ import ToolHeader from '../../components/ToolHeader.astro';
   });
 
   resetBtn.addEventListener('click', () => {
-    pool = [...roster];
-    resultStage.innerHTML =
-      '<span class="text-5xl sm:text-7xl font-bold tracking-wider text-slate-800">准备就绪</span>';
-    pickBtn.textContent = '开始抽取';
+    setPool([...getAllItems()]);
+    renderIdle();
     updateRemaining();
   });
 
   toggleRosterBtn.addEventListener('click', () => {
-    rosterInput.value = roster.join('\n');
+    const curr = getCurrentClass();
+    classNameInput.value = curr.name;
+    rosterInput.value = curr.students.join('\n');
+    syncParsedCount();
     rosterPanel.classList.toggle('hidden');
   });
+
+  cancelRosterBtn.addEventListener('click', () => {
+    rosterPanel.classList.add('hidden');
+  });
+
+  rosterInput.addEventListener('input', syncParsedCount);
 
   saveRosterBtn.addEventListener('click', () => {
     const parsed = parseRosterText(rosterInput.value);
     if (parsed.length === 0) return;
-    roster = parsed;
-    saveRoster(roster);
-    pool = [...roster];
+    const curr = getCurrentClass();
+    curr.name = classNameInput.value.trim() || curr.name;
+    curr.students = parsed;
+    curr.remaining = [...parsed];
+    saveClasses(classes, activeClassId);
+    renderClassSelect();
     updateRemaining();
     rosterPanel.classList.add('hidden');
-    resultStage.innerHTML =
-      '<span class="text-5xl sm:text-7xl font-bold tracking-wider text-slate-800">名单已更新</span>';
+    renderIdle('名单已保存');
   });
 
+  deleteClassBtn.addEventListener('click', () => {
+    if (classes.length <= 1) return;
+    classes = classes.filter((c) => c.id !== activeClassId);
+    activeClassId = classes[0].id;
+    saveClasses(classes, activeClassId);
+    renderClassSelect();
+    const curr = getCurrentClass();
+    classNameInput.value = curr.name;
+    rosterInput.value = curr.students.join('\n');
+    syncParsedCount();
+    renderIdle();
+    updateRemaining();
+  });
+
+  renderClassSelect();
   updateRemaining();
 </script>
