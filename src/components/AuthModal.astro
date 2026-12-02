@@ -99,8 +99,39 @@
   </div>
 </div>
 
+<!-- 退出登录二次确认弹窗 -->
+<div
+  id="logoutConfirmModal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 p-4 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+>
+  <div class="w-full max-w-xs rounded-3xl border border-white/80 bg-white/95 p-6 shadow-2xl shadow-slate-900/15 backdrop-blur-xl text-center">
+    <h3 class="text-base font-semibold text-slate-900">确认退出登录？</h3>
+    <p id="logoutConfirmDesc" class="mt-1.5 text-xs leading-relaxed text-slate-500">
+      退出后本地保留当前班级名单，但修改将不再自动同步到云端。
+    </p>
+    <div class="mt-5 flex items-center gap-2.5">
+      <button
+        id="logoutCancelBtn"
+        type="button"
+        class="flex-1 rounded-xl border border-slate-200 bg-white py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+      >
+        取消
+      </button>
+      <button
+        id="logoutConfirmBtn"
+        type="button"
+        class="flex-1 rounded-xl bg-rose-600 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-rose-700 cursor-pointer"
+      >
+        确认退出
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
-  import { pullClassesFromCloud, pushClassesToCloud, saveAuth } from '../utils/auth';
+  import { clearAuth, pullClassesFromCloud, pushClassesToCloud, saveAuth } from '../utils/auth';
   import { loadClasses, saveClasses } from '../utils/roster';
 
   let authMode: 'login' | 'register' = 'login';
@@ -227,5 +258,34 @@
       submitBtn.disabled = false;
       submitBtn.textContent = oldText;
     }
+  });
+
+  // 退出登录二次确认逻辑
+  const logoutModal = document.getElementById('logoutConfirmModal')!;
+  const logoutDesc = document.getElementById('logoutConfirmDesc')!;
+  const logoutCancelBtn = document.getElementById('logoutCancelBtn') as HTMLButtonElement;
+  const logoutConfirmBtn = document.getElementById('logoutConfirmBtn') as HTMLButtonElement;
+
+  const closeLogoutModal = () => {
+    logoutModal.classList.add('hidden');
+    logoutModal.classList.remove('flex');
+  };
+
+  window.addEventListener('open-logout-confirm', ((e: CustomEvent<{ username?: string }>) => {
+    const name = e.detail?.username;
+    logoutDesc.textContent = name
+      ? `当前账号「${name}」，退出后修改将不再自动同步到云端。`
+      : '退出后修改将不再自动同步到云端。';
+    logoutModal.classList.remove('hidden');
+    logoutModal.classList.add('flex');
+  }) as EventListener);
+
+  logoutCancelBtn.addEventListener('click', closeLogoutModal);
+  logoutModal.addEventListener('click', (e) => {
+    if (e.target === logoutModal) closeLogoutModal();
+  });
+  logoutConfirmBtn.addEventListener('click', () => {
+    clearAuth();
+    closeLogoutModal();
   });
 </script>

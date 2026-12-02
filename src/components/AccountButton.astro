@@ -11,7 +11,7 @@
 </button>
 
 <script>
-  import { clearAuth, getStoredUser } from '../utils/auth';
+  import { getStoredUser } from '../utils/auth';
 
   const syncAccountButtons = () => {
     const user = getStoredUser();
@@ -27,7 +27,7 @@
     btn.addEventListener('click', () => {
       const user = getStoredUser();
       if (user) {
-        clearAuth();
+        window.dispatchEvent(new CustomEvent('open-logout-confirm', { detail: { username: user.username } }));
       } else {
         window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
       }
