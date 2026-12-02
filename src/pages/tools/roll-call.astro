@@ -185,6 +185,12 @@ import ToolHeader from '../../components/ToolHeader.astro';
     saveClasses,
     type ClassRoster,
   } from '../../utils/roster';
+  import { pushClassesToCloud } from '../../utils/auth';
+
+  const persistClasses = (list: ClassRoster[], activeId: string) => {
+    saveClasses(list, activeId);
+    void pushClassesToCloud(list);
+  };
 
   let classes: ClassRoster[] = loadClasses();
   let activeClassId = getActiveClassId(classes);
@@ -237,7 +243,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
   const setPool = (next: string[]) => {
     if (mode === 'name') {
       getCurrentClass().remaining = next;
-      saveClasses(classes, activeClassId);
+      persistClasses(classes, activeClassId);
     } else {
       numberPool = next;
     }
@@ -330,7 +336,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
   classSelect.addEventListener('change', () => {
     activeClassId = classSelect.value;
-    saveClasses(classes, activeClassId);
+    persistClasses(classes, activeClassId);
     renderIdle();
     updateRemaining();
     if (!rosterPanel.classList.contains('hidden')) {
@@ -351,7 +357,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     };
     classes.push(newCls);
     activeClassId = newId;
-    saveClasses(classes, activeClassId);
+    persistClasses(classes, activeClassId);
     renderClassSelect();
     classNameInput.value = newCls.name;
     rosterInput.value = '';
@@ -427,7 +433,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     curr.name = classNameInput.value.trim() || curr.name;
     curr.students = parsed;
     curr.remaining = [...parsed];
-    saveClasses(classes, activeClassId);
+    persistClasses(classes, activeClassId);
     renderClassSelect();
     updateRemaining();
     rosterPanel.classList.add('hidden');
@@ -438,7 +444,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     if (classes.length <= 1) return;
     classes = classes.filter((c) => c.id !== activeClassId);
     activeClassId = classes[0].id;
-    saveClasses(classes, activeClassId);
+    persistClasses(classes, activeClassId);
     renderClassSelect();
     const curr = getCurrentClass();
     classNameInput.value = curr.name;
@@ -450,4 +456,12 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
   renderClassSelect();
   updateRemaining();
+
+  window.addEventListener('teacher-classes-synced', () => {
+    classes = loadClasses();
+    activeClassId = getActiveClassId(classes);
+    renderClassSelect();
+    renderIdle();
+    updateRemaining();
+  });
 </script>

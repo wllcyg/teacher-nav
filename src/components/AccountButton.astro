@@ -1,0 +1,39 @@
+<button
+  type="button"
+  data-account-btn
+  class="inline-flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-xs font-medium text-slate-700 backdrop-blur-md transition-all hover:bg-white hover:text-slate-900 cursor-pointer"
+>
+  <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+  <span data-account-label>登录 / 同步</span>
+</button>
+
+<script>
+  import { clearAuth, getStoredUser } from '../utils/auth';
+
+  const syncAccountButtons = () => {
+    const user = getStoredUser();
+    document.querySelectorAll<HTMLButtonElement>('[data-account-btn]').forEach((btn) => {
+      const label = btn.querySelector('[data-account-label]');
+      if (!label) return;
+      label.textContent = user ? `${user.username} · 退出` : '登录 / 同步';
+      btn.title = user ? '点击退出登录' : '登录以跨设备同步班级名单';
+    });
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-account-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const user = getStoredUser();
+      if (user) {
+        clearAuth();
+      } else {
+        window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
+      }
+    });
+  });
+
+  window.addEventListener('teacher-auth-changed', syncAccountButtons);
+  syncAccountButtons();
+</script>

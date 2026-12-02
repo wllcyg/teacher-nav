@@ -22,3 +22,10 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Go server & sqlite
+*.db
+*.db-wal
+*.db-shm
+server/*.exe
+server/teacher-nav-server
