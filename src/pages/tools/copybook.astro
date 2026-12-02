@@ -28,13 +28,16 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
         <!-- 字帖类型 -->
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">字帖类型</label>
-          <div class="grid grid-cols-2 gap-2">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">练习类型</label>
+          <div class="grid grid-cols-3 gap-1.5">
             <button type="button" data-cb-mode="hanzi" class="cb-mode-btn rounded-xl border-2 border-indigo-500 bg-indigo-50/80 py-2 text-xs font-semibold text-indigo-800 cursor-pointer">
-              中文田字/米字格
+              田字/米字格
             </button>
             <button type="button" data-cb-mode="english" class="cb-mode-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer">
-              英文四线三格
+              四线三格
+            </button>
+            <button type="button" data-cb-mode="math" class="cb-mode-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer">
+              数学口算
             </button>
           </div>
         </div>
@@ -52,7 +55,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
         </div>
 
         <!-- 快捷内容预设 -->
-        <div>
+        <div id="presetsWrap">
           <span class="block text-xs font-medium text-slate-700 mb-1.5">快速填入常用内容</span>
           <div id="hanziPresets" class="flex flex-wrap gap-1.5">
             <button type="button" data-preset-title="春晓 · 练字帖" data-preset-text="春眠不觉晓处处闻啼鸟夜来风雨声花落知多少" class="preset-chip rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 cursor-pointer">
@@ -82,7 +85,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
         </div>
 
         <!-- 练字内容 -->
-        <div>
+        <div id="contentWrap">
           <label id="contentLabel" class="block text-xs font-medium text-slate-700 mb-1">
             输入汉字（超出单页将自动分页）
           </label>
@@ -91,6 +94,44 @@ import ToolHeader from '../../components/ToolHeader.astro';
             rows="3"
             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
           >春眠不觉晓处处闻啼鸟</textarea>
+        </div>
+
+        <!-- 数学口算专属选项 -->
+        <div id="mathOptions" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">题目难度</label>
+              <select id="mathLevelSelect" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                <option value="add10">10 以内加减法</option>
+                <option value="add20" selected>20 以内加减法</option>
+                <option value="add100">100 以内加减法</option>
+                <option value="muldiv">表内乘除法</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">题目数量</label>
+              <select id="mathCountSelect" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                <option value="30">30 题</option>
+                <option value="60" selected>60 题（1页）</option>
+                <option value="120">120 题（2页）</option>
+                <option value="180">180 题（3页）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="mathAnswerCheck" type="checkbox" class="h-3.5 w-3.5 rounded accent-indigo-600" />
+              <span>末页附带参考答案</span>
+            </label>
+            <button
+              id="regenMathBtn"
+              type="button"
+              class="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+            >
+              换一批题目
+            </button>
+          </div>
         </div>
 
         <!-- 中文专属选项 -->
@@ -119,7 +160,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
         </div>
 
         <!-- 描红与格线设置 -->
-        <div class="grid grid-cols-2 gap-3">
+        <div id="styleOptionsWrap" class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">描红深浅</label>
             <select id="traceModeSelect" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
@@ -226,8 +267,14 @@ import ToolHeader from '../../components/ToolHeader.astro';
 <script>
   import { pinyin } from 'pinyin-pro';
 
-  type CbMode = 'hanzi' | 'english';
+  type CbMode = 'hanzi' | 'english' | 'math';
   type GridType = 'tian' | 'mi' | 'square';
+  type MathLevel = 'add10' | 'add20' | 'add100' | 'muldiv';
+
+  interface MathQuestion {
+    expr: string;
+    ans: number;
+  }
 
   const PAGE_W = 1240;
   const PAGE_H = 1754;
@@ -250,7 +297,16 @@ import ToolHeader from '../../components/ToolHeader.astro';
   const titleInput = document.getElementById('cbTitleInput') as HTMLInputElement;
   const contentInput = document.getElementById('cbContentInput') as HTMLTextAreaElement;
   const contentLabel = document.getElementById('contentLabel')!;
+  const presetsWrap = document.getElementById('presetsWrap')!;
+  const contentWrap = document.getElementById('contentWrap')!;
+  const styleOptionsWrap = document.getElementById('styleOptionsWrap')!;
   const hanziOptions = document.getElementById('hanziOptions')!;
+  const mathOptions = document.getElementById('mathOptions')!;
+  const mathLevelSelect = document.getElementById('mathLevelSelect') as HTMLSelectElement;
+  const mathCountSelect = document.getElementById('mathCountSelect') as HTMLSelectElement;
+  const mathAnswerCheck = document.getElementById('mathAnswerCheck') as HTMLInputElement;
+  const regenMathBtn = document.getElementById('regenMathBtn') as HTMLButtonElement;
+  let mathQuestions: MathQuestion[] = [];
   const hanziPresets = document.getElementById('hanziPresets')!;
   const englishPresets = document.getElementById('englishPresets')!;
   const pinyinCheck = document.getElementById('pinyinCheck') as HTMLInputElement;
@@ -533,12 +589,126 @@ import ToolHeader from '../../components/ToolHeader.astro';
     nextPageBtn.disabled = currentPageIdx >= total - 1;
   };
 
+  const generateMathQuestions = () => {
+    const level = (mathLevelSelect.value as MathLevel) || 'add20';
+    const count = Number(mathCountSelect.value) || 60;
+    const randInt = (min: number, max: number) =>
+      Math.floor(Math.random() * (max - min + 1)) + min;
+
+    const list: MathQuestion[] = [];
+    for (let i = 0; i < count; i++) {
+      if (level === 'muldiv') {
+        const isMul = Math.random() < 0.55;
+        const a = randInt(2, 9);
+        const b = randInt(2, 9);
+        if (isMul) {
+          list.push({ expr: `${a} × ${b} =`, ans: a * b });
+        } else {
+          list.push({ expr: `${a * b} ÷ ${a} =`, ans: b });
+        }
+      } else {
+        const limit = level === 'add10' ? 10 : level === 'add20' ? 20 : 100;
+        const isAdd = Math.random() < 0.55;
+        if (isAdd) {
+          const a = randInt(1, limit - 1);
+          const b = randInt(1, limit - a);
+          list.push({ expr: `${a} + ${b} =`, ans: a + b });
+        } else {
+          const a = randInt(2, limit);
+          const b = randInt(1, a - 1);
+          list.push({ expr: `${a} - ${b} =`, ans: a - b });
+        }
+      }
+    }
+    mathQuestions = list;
+  };
+
+  const renderMathPages = () => {
+    if (mathQuestions.length === 0) generateMathQuestions();
+
+    const cols = 3;
+    const rowsPerPage = 20;
+    const perPage = cols * rowsPerPage;
+    const questionPages = Math.max(1, Math.ceil(mathQuestions.length / perPage));
+    const includeAns = mathAnswerCheck.checked;
+    const totalPages = questionPages + (includeAns ? 1 : 0);
+    pageCountBadge.textContent = `共 ${totalPages} 页 A4`;
+
+    const marginX = 95;
+    const colW = (PAGE_W - marginX * 2) / cols;
+    const startY = 215;
+    const rowStep = 72;
+
+    for (let p = 0; p < questionPages; p++) {
+      const c = createPageCanvas();
+      const ctx = c.getContext('2d')!;
+      drawPageChrome(ctx, p, totalPages);
+      const offset = p * perPage;
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '32px "Microsoft YaHei", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < perPage; i++) {
+        const q = mathQuestions[offset + i];
+        if (!q) break;
+        const r = Math.floor(i / cols);
+        const col = i % cols;
+        const x = marginX + col * colW;
+        const y = startY + r * rowStep;
+        ctx.fillText(q.expr, x, y);
+
+        // 答题横线
+        const textW = ctx.measureText(q.expr).width;
+        ctx.save();
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + textW + 10, y + 14);
+        ctx.lineTo(x + textW + 95, y + 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (includeAns) {
+      const c = createPageCanvas();
+      const ctx = c.getContext('2d')!;
+      drawPageChrome(ctx, totalPages - 1, totalPages);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 26px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('—— 参考答案 ——', PAGE_W / 2, 185);
+
+      const ansCols = 5;
+      const ansColW = (PAGE_W - marginX * 2) / ansCols;
+      ctx.textAlign = 'left';
+      ctx.font = '21px ui-monospace, monospace';
+      mathQuestions.forEach((q, idx) => {
+        const col = idx % ansCols;
+        const row = Math.floor(idx / ansCols);
+        const x = marginX + col * ansColW;
+        const y = 230 + row * 38;
+        if (y < PAGE_H - 70) {
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(`${idx + 1}. `, x, y);
+          ctx.fillStyle = '#059669';
+          ctx.fillText(String(q.ans), x + 48, y);
+        }
+      });
+    }
+  };
+
   const renderAllPages = () => {
     pagesContainer.innerHTML = '';
     if (cbMode === 'hanzi') {
       renderHanziPages();
-    } else {
+    } else if (cbMode === 'english') {
       renderEnglishPages();
+    } else {
+      renderMathPages();
     }
     syncActivePage();
   };
@@ -557,6 +727,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     btn.addEventListener('click', () => {
       cbMode = (btn.dataset.cbMode as CbMode) || 'hanzi';
       const isHanzi = cbMode === 'hanzi';
+      const isMath = cbMode === 'math';
       document.querySelectorAll<HTMLButtonElement>('.cb-mode-btn').forEach((b) => {
         const active = b === btn;
         b.className = active
@@ -564,24 +735,47 @@ import ToolHeader from '../../components/ToolHeader.astro';
           : 'cb-mode-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer';
       });
       hanziOptions.classList.toggle('hidden', !isHanzi);
+      mathOptions.classList.toggle('hidden', !isMath);
+      presetsWrap.classList.toggle('hidden', isMath);
+      contentWrap.classList.toggle('hidden', isMath);
+      styleOptionsWrap.classList.toggle('hidden', isMath);
+      styleOptionsWrap.classList.toggle('grid', !isMath);
+
       hanziPresets.classList.toggle('hidden', !isHanzi);
       hanziPresets.classList.toggle('flex', isHanzi);
-      englishPresets.classList.toggle('hidden', isHanzi);
-      englishPresets.classList.toggle('flex', !isHanzi);
+      englishPresets.classList.toggle('hidden', cbMode !== 'english');
+      englishPresets.classList.toggle('flex', cbMode === 'english');
 
       contentLabel.textContent = isHanzi
         ? '输入汉字（超出单页将自动分页）'
         : '输入英文单词或句子（每行一个词/句）';
 
-      if (isHanzi && /^[a-zA-Z\s\n]+$/.test(contentInput.value)) {
+      if (isMath) {
+        titleInput.value = '每日口算练习单';
+        generateMathQuestions();
+      } else if (isHanzi && /^[a-zA-Z\s\n]+$/.test(contentInput.value)) {
         titleInput.value = '春晓 · 生字练字帖';
         contentInput.value = '春眠不觉晓处处闻啼鸟';
-      } else if (!isHanzi && /[\u4e00-\u9fa5]/.test(contentInput.value)) {
+      } else if (cbMode === 'english' && /[\u4e00-\u9fa5]/.test(contentInput.value)) {
         titleInput.value = '英语单词四线三格练习';
         contentInput.value = 'apple\nbanana\nclassroom\nteacher\nnotebook';
       }
+      currentPageIdx = 0;
       renderAllPages();
     });
+  });
+
+  [mathLevelSelect, mathCountSelect].forEach((el) =>
+    el.addEventListener('change', () => {
+      generateMathQuestions();
+      currentPageIdx = 0;
+      renderAllPages();
+    })
+  );
+  mathAnswerCheck.addEventListener('change', renderAllPages);
+  regenMathBtn.addEventListener('click', () => {
+    generateMathQuestions();
+    renderAllPages();
   });
 
   document.querySelectorAll<HTMLButtonElement>('.preset-chip').forEach((chip) => {
