@@ -111,6 +111,50 @@ import ToolHeader from '../../components/ToolHeader.astro';
             />
           </div>
         </div>
+
+        <!-- 电子签章设置 -->
+        <div class="border-t border-slate-900/5 pt-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-medium text-slate-700">电子签章</label>
+            <div class="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs">
+              <button type="button" data-seal-mode="ring" class="seal-mode-btn rounded-lg bg-white px-2.5 py-1 font-medium text-slate-900 shadow-xs cursor-pointer">
+                环形印章
+              </button>
+              <button type="button" data-seal-mode="image" class="seal-mode-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900 cursor-pointer">
+                上传图章
+              </button>
+              <button type="button" data-seal-mode="none" class="seal-mode-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900 cursor-pointer">
+                不盖章
+              </button>
+            </div>
+          </div>
+
+          <div id="sealRingConfig" class="grid grid-cols-2 gap-2">
+            <input
+              id="sealTopInput"
+              type="text"
+              value="高一(3)班班委会"
+              maxlength="16"
+              placeholder="印章主文字"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+            <input
+              id="sealBottomInput"
+              type="text"
+              value="表扬专用"
+              maxlength="8"
+              placeholder="底部副文字"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div id="sealImageConfig" class="hidden items-center justify-between gap-2">
+            <label class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer">
+              <span>选择透明底印章 / 签名图片 (PNG)</span>
+              <input id="sealFileInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
       </section>
 
       <!-- 右侧：实时高清预览与批量导出 -->
@@ -208,6 +252,8 @@ import ToolHeader from '../../components/ToolHeader.astro';
   };
 
   let activeTheme: ThemeId = 'classic';
+  let sealMode: 'ring' | 'image' | 'none' = 'ring';
+  let customSealImg: HTMLImageElement | null = null;
   let currentIdx = 0;
 
   const canvas = document.getElementById('certCanvas') as HTMLCanvasElement;
@@ -219,6 +265,11 @@ import ToolHeader from '../../components/ToolHeader.astro';
   const bodyInput = document.getElementById('bodyInput') as HTMLTextAreaElement;
   const issuerInput = document.getElementById('issuerInput') as HTMLInputElement;
   const dateInput = document.getElementById('dateInput') as HTMLInputElement;
+  const sealTopInput = document.getElementById('sealTopInput') as HTMLInputElement;
+  const sealBottomInput = document.getElementById('sealBottomInput') as HTMLInputElement;
+  const sealRingConfig = document.getElementById('sealRingConfig')!;
+  const sealImageConfig = document.getElementById('sealImageConfig')!;
+  const sealFileInput = document.getElementById('sealFileInput') as HTMLInputElement;
 
   const certCountBadge = document.getElementById('certCountBadge')!;
   const previewIndexText = document.getElementById('previewIndexText')!;
@@ -339,23 +390,68 @@ import ToolHeader from '../../components/ToolHeader.astro';
       ctx.fillText(`「 ${award} 」`, W / 2, 745);
     }
 
-    // 圆形荣誉印章装饰
-    ctx.save();
-    ctx.translate(W - 310, 880);
-    ctx.strokeStyle = t.sealColor;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 62, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = t.sealColor;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 28px "Noto Serif SC", serif';
-    ctx.fillText('★ 荣誉印章 ★', 0, 10);
-    ctx.restore();
+    // 电子签章渲染
+    if (sealMode === 'ring') {
+      const topText = sealTopInput.value.trim() || '青禾教研';
+      const bottomText = sealBottomInput.value.trim();
+      const sealColor = 'rgba(205, 32, 32, 0.84)';
+      const outerR = 82;
+
+      ctx.save();
+      ctx.translate(W - 300, 880);
+      ctx.rotate(-0.18);
+
+      // 外圈与内细圈
+      ctx.strokeStyle = sealColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR - 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 中心五角星
+      ctx.fillStyle = sealColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText('★', 0, 2);
+
+      // 上半圈弧形主文字
+      const chars = Array.from(topText);
+      const totalAngle = Math.min(Math.PI * 1.35, Math.max(0.7, chars.length * 0.24));
+      const step = chars.length > 1 ? totalAngle / (chars.length - 1) : 0;
+      const startAngle = -Math.PI / 2 - totalAngle / 2;
+      ctx.font = 'bold 21px "Noto Serif SC", "Songti SC", serif';
+
+      chars.forEach((ch, idx) => {
+        const angle = chars.length === 1 ? -Math.PI / 2 : startAngle + idx * step;
+        ctx.save();
+        ctx.rotate(angle + Math.PI / 2);
+        ctx.translate(0, -(outerR - 22));
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+      });
+
+      // 底部副文字
+      if (bottomText) {
+        ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
+        ctx.fillText(bottomText, 0, 46);
+      }
+      ctx.restore();
+    } else if (sealMode === 'image' && customSealImg) {
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      const maxSize = 170;
+      const ratio = Math.min(maxSize / customSealImg.width, maxSize / customSealImg.height);
+      const dw = customSealImg.width * ratio;
+      const dh = customSealImg.height * ratio;
+      ctx.drawImage(customSealImg, W - 300 - dw / 2, 880 - dh / 2, dw, dh);
+      ctx.restore();
+    }
 
     // 落款与日期
     ctx.textAlign = 'right';
@@ -397,8 +493,40 @@ import ToolHeader from '../../components/ToolHeader.astro';
     });
   });
 
-  [titleInput, awardInput, namesInput, bodyInput, issuerInput, dateInput].forEach((el) => {
+  [titleInput, awardInput, namesInput, bodyInput, issuerInput, dateInput, sealTopInput, sealBottomInput].forEach((el) => {
     el.addEventListener('input', renderPreview);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.seal-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sealMode = (btn.dataset.sealMode as 'ring' | 'image' | 'none') || 'ring';
+      document.querySelectorAll<HTMLButtonElement>('.seal-mode-btn').forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'seal-mode-btn rounded-lg bg-white px-2.5 py-1 font-medium text-slate-900 shadow-xs cursor-pointer'
+          : 'seal-mode-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+      });
+      sealRingConfig.classList.toggle('hidden', sealMode !== 'ring');
+      sealRingConfig.classList.toggle('grid', sealMode === 'ring');
+      sealImageConfig.classList.toggle('hidden', sealMode !== 'image');
+      sealImageConfig.classList.toggle('flex', sealMode === 'image');
+      renderPreview();
+    });
+  });
+
+  sealFileInput.addEventListener('change', () => {
+    const file = sealFileInput.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        customSealImg = img;
+        renderPreview();
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
   });
 
   prevBtn.addEventListener('click', () => {
