@@ -1,0 +1,409 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ToolHeader from '../../components/ToolHeader.astro';
+---
+
+<Layout
+  title="田字格 / 四线三格字帖生成器 · 青禾教研"
+  description="在线生成可打印、可下载 PNG 的中文田字格与英文四线三格练字帖，支持描红、留空默写与古诗排版。"
+  bodyClass="cootab-bg-dawn text-slate-900"
+>
+  <div class="print:hidden">
+    <ToolHeader activeTool="copybook" />
+  </div>
+
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:p-0 print:max-w-none">
+    <div class="grid grid-cols-12 gap-5 items-start print:block">
+      <!-- 左侧设置面板（打印时隐藏） -->
+      <section class="col-span-12 lg:col-span-4 glass-surface rounded-3xl p-5 sm:p-6 space-y-4 print:hidden">
+        <div class="flex items-center justify-between border-b border-slate-900/5 pb-3">
+          <div>
+            <h1 class="text-base font-semibold text-slate-900">字帖生成器</h1>
+            <p class="text-xs text-slate-500">支持 A4 直接打印与高清 PNG 下载</p>
+          </div>
+          <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+            A4 比例
+          </span>
+        </div>
+
+        <!-- 字帖类型 -->
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">字帖类型</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-cb-mode="hanzi" class="cb-mode-btn rounded-xl border-2 border-indigo-500 bg-indigo-50/80 py-2 text-xs font-semibold text-indigo-800 cursor-pointer">
+              中文田字格
+            </button>
+            <button type="button" data-cb-mode="english" class="cb-mode-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer">
+              英文四线三格
+            </button>
+          </div>
+        </div>
+
+        <!-- 标题 -->
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">字帖标题</label>
+          <input
+            id="cbTitleInput"
+            type="text"
+            value="每日生字练字帖"
+            maxlength="24"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <!-- 练字内容 -->
+        <div>
+          <label id="contentLabel" class="block text-xs font-medium text-slate-700 mb-1">
+            输入汉字（自动按字生成田字格）
+          </label>
+          <textarea
+            id="cbContentInput"
+            rows="4"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+          >春眠不觉晓处处闻啼鸟</textarea>
+        </div>
+
+        <!-- 中文专属选项 -->
+        <div id="hanziOptions" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 cursor-pointer">
+              <input id="pinyinCheck" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-indigo-600" />
+              <span>带上方拼音格</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 cursor-pointer">
+              <input id="onePerRowCheck" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-indigo-600" />
+              <span>每字占一行</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 描红与格线设置 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">描红深浅</label>
+            <select id="traceModeSelect" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+              <option value="half">半描红 + 留空练习</option>
+              <option value="all">全行浅灰描红</option>
+              <option value="first">仅首字示范 + 留空</option>
+              <option value="blank">全空白默写格</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">格线颜色</label>
+            <select id="gridColorSelect" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+              <option value="green">护眼墨绿</option>
+              <option value="red">经典朱红</option>
+              <option value="gray">素雅印刷灰</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 打印与导出按钮 -->
+        <div class="flex items-center gap-2.5 pt-2">
+          <button
+            id="printBtn"
+            type="button"
+            class="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+          >
+            直接打印 A4
+          </button>
+          <button
+            id="downloadBtn"
+            type="button"
+            class="flex-1 rounded-xl bg-slate-900 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-slate-800 cursor-pointer"
+          >
+            下载高清 PNG
+          </button>
+        </div>
+      </section>
+
+      <!-- 右侧 A4 实时预览区 -->
+      <section class="col-span-12 lg:col-span-8 glass-surface rounded-3xl p-4 sm:p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
+        <div class="mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-md print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+          <canvas id="copybookCanvas" width="1240" height="1754" class="block w-full h-auto"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    body {
+      background: #ffffff !important;
+    }
+  }
+</style>
+
+<script>
+  type CbMode = 'hanzi' | 'english';
+
+  const GRID_COLORS: Record<string, { line: string; accent: string }> = {
+    green: { line: '#6EE7B7', accent: '#059669' },
+    red: { line: '#FCA5A5', accent: '#DC2626' },
+    gray: { line: '#CBD5E1', accent: '#64748B' },
+  };
+
+  let cbMode: CbMode = 'hanzi';
+
+  const canvas = document.getElementById('copybookCanvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+
+  const titleInput = document.getElementById('cbTitleInput') as HTMLInputElement;
+  const contentInput = document.getElementById('cbContentInput') as HTMLTextAreaElement;
+  const contentLabel = document.getElementById('contentLabel')!;
+  const hanziOptions = document.getElementById('hanziOptions')!;
+  const pinyinCheck = document.getElementById('pinyinCheck') as HTMLInputElement;
+  const onePerRowCheck = document.getElementById('onePerRowCheck') as HTMLInputElement;
+  const traceModeSelect = document.getElementById('traceModeSelect') as HTMLSelectElement;
+  const gridColorSelect = document.getElementById('gridColorSelect') as HTMLSelectElement;
+  const printBtn = document.getElementById('printBtn') as HTMLButtonElement;
+  const downloadBtn = document.getElementById('downloadBtn') as HTMLButtonElement;
+
+  const drawTianziBox = (x: number, y: number, size: number, lineColor: string, accentColor: string) => {
+    // 外框
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, size, size);
+
+    // 内部十字虚线
+    ctx.save();
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x + size / 2, y);
+    ctx.lineTo(x + size / 2, y + size);
+    ctx.moveTo(x, y + size / 2);
+    ctx.lineTo(x + size, y + size / 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawPinyinBox = (x: number, y: number, w: number, h: number, lineColor: string) => {
+    ctx.save();
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 1.1;
+    // 上下实线，中间两条虚线
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x + w, y + h);
+    ctx.stroke();
+
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, y + h / 3);
+    ctx.lineTo(x + w, y + h / 3);
+    ctx.moveTo(x, y + (h * 2) / 3);
+    ctx.lineTo(x + w, y + (h * 2) / 3);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawHanziSheet = () => {
+    const W = canvas.width;
+    const H = canvas.height;
+    const palette = GRID_COLORS[gridColorSelect.value] || GRID_COLORS.green;
+    const withPinyin = pinyinCheck.checked;
+    const onePerRow = onePerRowCheck.checked;
+    const traceMode = traceModeSelect.value;
+
+    const rawChars = Array.from(contentInput.value.replace(/[\s，。、；：！？“”‘’（）()]/g, ''));
+    const cols = 10;
+    const marginX = 85;
+    const boxSize = (W - marginX * 2) / cols; // 107px
+    const pinyinH = withPinyin ? 36 : 0;
+    const rowGap = 18;
+    const rowStep = boxSize + pinyinH + rowGap;
+
+    const startY = 175;
+    const maxRows = Math.floor((H - startY - 90) / rowStep);
+
+    for (let r = 0; r < maxRows; r++) {
+      const y = startY + r * rowStep;
+      const rowChar = onePerRow ? rawChars[r] || '' : '';
+
+      for (let c = 0; c < cols; c++) {
+        const x = marginX + c * boxSize;
+        if (withPinyin) {
+          drawPinyinBox(x, y, boxSize, pinyinH, palette.line);
+        }
+        const boxY = y + pinyinH;
+        drawTianziBox(x, boxY, boxSize, palette.line, palette.accent);
+
+        const ch = onePerRow ? rowChar : rawChars[r * cols + c] || '';
+        if (!ch || traceMode === 'blank') continue;
+
+        let alpha = 0;
+        if (onePerRow) {
+          if (c === 0) alpha = 0.9;
+          else if (traceMode === 'all') alpha = 0.22;
+          else if (traceMode === 'half' && c <= 4) alpha = 0.22;
+        } else {
+          alpha = traceMode === 'first' && r === 0 && c === 0 ? 0.9 : 0.24;
+        }
+
+        if (alpha > 0) {
+          ctx.save();
+          ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '74px "KaiTi", "STKaiti", "Noto Serif SC", serif';
+          ctx.fillText(ch, x + boxSize / 2, boxY + boxSize / 2 + 3);
+          ctx.restore();
+        }
+      }
+    }
+  };
+
+  const drawEnglishSheet = () => {
+    const W = canvas.width;
+    const H = canvas.height;
+    const palette = GRID_COLORS[gridColorSelect.value] || GRID_COLORS.green;
+    const traceMode = traceModeSelect.value;
+
+    const lines = contentInput.value
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const marginX = 90;
+    const lineW = W - marginX * 2;
+    const rowH = 90; // 四线三格总高度（每格 30px）
+    const rowGap = 36;
+    const step = rowH + rowGap;
+    const startY = 185;
+    const maxRows = Math.floor((H - startY - 90) / step);
+
+    for (let r = 0; r < maxRows; r++) {
+      const y = startY + r * step;
+
+      // 四线三格：1 顶线虚线、2 中线虚线、3 基线实线强调、4 底线虚线
+      [0, 1, 2, 3].forEach((idx) => {
+        const ly = y + idx * (rowH / 3);
+        ctx.save();
+        ctx.strokeStyle = idx === 2 ? palette.accent : palette.line;
+        ctx.lineWidth = idx === 2 ? 2 : 1.4;
+        if (idx !== 2 && idx !== 0 && idx !== 3) {
+          ctx.setLineDash([6, 4]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(marginX, ly);
+        ctx.lineTo(marginX + lineW, ly);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const word = lines[r];
+      if (!word || traceMode === 'blank') continue;
+
+      const baseLineY = y + (rowH * 2) / 3;
+      ctx.save();
+      ctx.font = 'italic 58px Georgia, "Times New Roman", serif';
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
+
+      const wordWidth = ctx.measureText(word).width;
+      const gap = 46;
+      let cursorX = marginX + 18;
+      let count = 0;
+
+      while (cursorX + wordWidth < marginX + lineW - 18) {
+        let alpha = 0;
+        if (count === 0) alpha = 0.9;
+        else if (traceMode === 'all') alpha = 0.24;
+        else if (traceMode === 'half' && count <= 2) alpha = 0.24;
+
+        if (alpha > 0) {
+          ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
+          ctx.fillText(word, cursorX, baseLineY - 2);
+        }
+        cursorX += wordWidth + gap;
+        count++;
+        if (traceMode === 'first' && count >= 1) break;
+      }
+      ctx.restore();
+    }
+  };
+
+  const renderSheet = () => {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    // 顶部标题与姓名/日期栏
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 42px "Noto Serif SC", "Songti SC", serif';
+    ctx.fillText(titleInput.value.trim() || '练字帖', W / 2, 92);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '24px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('班级：___________   姓名：___________', 88, 142);
+    ctx.textAlign = 'right';
+    ctx.fillText('日期：____月____日', W - 88, 142);
+
+    if (cbMode === 'hanzi') {
+      drawHanziSheet();
+    } else {
+      drawEnglishSheet();
+    }
+
+    // 底部页脚
+    ctx.fillStyle = '#94A3B8';
+    ctx.textAlign = 'center';
+    ctx.font = '20px "Microsoft YaHei", sans-serif';
+    ctx.fillText('青禾教研 · 在线字帖生成', W / 2, H - 36);
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.cb-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cbMode = (btn.dataset.cbMode as CbMode) || 'hanzi';
+      const isHanzi = cbMode === 'hanzi';
+      document.querySelectorAll<HTMLButtonElement>('.cb-mode-btn').forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'cb-mode-btn rounded-xl border-2 border-indigo-500 bg-indigo-50/80 py-2 text-xs font-semibold text-indigo-800 cursor-pointer'
+          : 'cb-mode-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer';
+      });
+      hanziOptions.classList.toggle('hidden', !isHanzi);
+      contentLabel.textContent = isHanzi
+        ? '输入汉字（自动按字生成田字格）'
+        : '输入英文单词或句子（每行一个词/句）';
+
+      if (isHanzi && /^[a-zA-Z\s\n]+$/.test(contentInput.value)) {
+        titleInput.value = '每日生字练字帖';
+        contentInput.value = '春眠不觉晓处处闻啼鸟';
+      } else if (!isHanzi && /[\u4e00-\u9fa5]/.test(contentInput.value)) {
+        titleInput.value = '英语单词四线三格练习';
+        contentInput.value = 'apple\nbanana\nclassroom\nteacher\nnotebook';
+      }
+      renderSheet();
+    });
+  });
+
+  [titleInput, contentInput, pinyinCheck, onePerRowCheck, traceModeSelect, gridColorSelect].forEach(
+    (el) => el.addEventListener('input', renderSheet)
+  );
+
+  printBtn.addEventListener('click', () => window.print());
+
+  downloadBtn.addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = `${titleInput.value.trim() || '字帖'}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  renderSheet();
+</script>

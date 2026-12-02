@@ -46,6 +46,13 @@ const tools = [
     tag: '早读自习',
     iconBg: 'bg-rose-500/15 text-rose-700 border-rose-500/20',
   },
+  {
+    title: '字帖生成器',
+    desc: '田字格 / 英文四线三格 · A4 打印与 PNG 下载',
+    href: '/tools/copybook',
+    tag: '无需登录',
+    iconBg: 'bg-teal-500/15 text-teal-700 border-teal-500/20',
+  },
 ];
 
 const wallpapers = [
@@ -158,7 +165,7 @@ const wallpapers = [
     </section>
 
     <!-- 磨砂微工具 Dock -->
-    <section class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+    <section class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
       {
         tools.map((tool, index) => (
           <a
@@ -201,6 +208,12 @@ const wallpapers = [
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              )}
+              {index === 5 && (
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                 </svg>
               )}
             </div>
