@@ -2,7 +2,7 @@
 import AccountButton from './AccountButton.astro';
 
 interface Props {
-  activeTool: 'roll-call' | 'timer' | 'grouping' | 'certificate';
+  activeTool: 'roll-call' | 'timer' | 'grouping' | 'certificate' | 'noise-monitor';
 }
 
 const { activeTool } = Astro.props;
@@ -12,6 +12,7 @@ const tools = [
   { id: 'timer', label: '课堂倒计时', href: '/tools/timer' },
   { id: 'grouping', label: '一键分组', href: '/tools/grouping' },
   { id: 'certificate', label: '电子奖状', href: '/tools/certificate' },
+  { id: 'noise-monitor', label: '安静监测', href: '/tools/noise-monitor' },
 ] as const;
 ---
 
