@@ -103,6 +103,14 @@ import ToolHeader from '../../components/ToolHeader.astro';
             黑板绿
           </button>
           <button
+            id="zoomResetBtn"
+            type="button"
+            title="点击重置为 100% 缩放（支持滚轮缩放 / Alt+拖拽平移）"
+            class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer tabular-nums"
+          >
+            100%
+          </button>
+          <button
             id="undoBtn"
             type="button"
             title="撤销 (Ctrl+Z)"
@@ -131,13 +139,14 @@ import ToolHeader from '../../components/ToolHeader.astro';
 </Layout>
 
 <script>
-  import { Canvas, Circle, IText, Line, PencilBrush, Rect, type FabricObject } from 'fabric';
+  import { Canvas, Circle, IText, Line, PencilBrush, Point, Rect, type FabricObject } from 'fabric';
 
   type ToolType = 'pen' | 'highlighter' | 'select' | 'line' | 'rect' | 'circle' | 'text';
 
   const boardWrap = document.getElementById('boardWrap')!;
   const canvasEl = document.getElementById('wbCanvas') as HTMLCanvasElement;
   const boardThemeBtn = document.getElementById('boardThemeBtn') as HTMLButtonElement;
+  const zoomResetBtn = document.getElementById('zoomResetBtn') as HTMLButtonElement;
   const undoBtn = document.getElementById('undoBtn') as HTMLButtonElement;
   const clearBtn = document.getElementById('clearBtn') as HTMLButtonElement;
   const exportBtn = document.getElementById('exportBtn') as HTMLButtonElement;
@@ -298,6 +307,54 @@ import ToolHeader from '../../components/ToolHeader.astro';
     drawingShape = null;
     isRestoring = false;
     pushHistory();
+  });
+
+  // 滚轮以鼠标指针为中心平滑缩放（30% ~ 400%）+ Alt 拖拽平移画布
+  let isPanning = false;
+  let lastPan = { x: 0, y: 0 };
+
+  canvas.on('mouse:wheel', (opt) => {
+    const e = opt.e as WheelEvent;
+    let zoom = canvas.getZoom() * Math.pow(0.999, e.deltaY);
+    zoom = Math.max(0.3, Math.min(4, zoom));
+    canvas.zoomToPoint(new Point(e.offsetX, e.offsetY), zoom);
+    zoomResetBtn.textContent = `${Math.round(zoom * 100)}%`;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  canvas.on('mouse:down', (opt) => {
+    const e = opt.e as MouseEvent;
+    if (e.altKey || e.button === 1) {
+      isPanning = true;
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
+      lastPan = { x: e.clientX, y: e.clientY };
+    }
+  });
+
+  canvas.on('mouse:move', (opt) => {
+    if (!isPanning) return;
+    const e = opt.e as MouseEvent;
+    const vpt = canvas.viewportTransform;
+    if (vpt) {
+      vpt[4] += e.clientX - lastPan.x;
+      vpt[5] += e.clientY - lastPan.y;
+      canvas.requestRenderAll();
+    }
+    lastPan = { x: e.clientX, y: e.clientY };
+  });
+
+  canvas.on('mouse:up', () => {
+    if (!isPanning) return;
+    isPanning = false;
+    syncBrush();
+  });
+
+  zoomResetBtn.addEventListener('click', () => {
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    zoomResetBtn.textContent = '100%';
+    canvas.requestRenderAll();
   });
 
   const setActiveTool = (tool: ToolType) => {
