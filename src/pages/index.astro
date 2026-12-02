@@ -266,7 +266,7 @@ const wallpapers = [
       <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-base font-semibold text-slate-900">精选教学导航</h2>
-          <p class="text-xs text-slate-600">支持关键词实时过滤，点亮星标即可置顶</p>
+          <p class="text-xs text-slate-600">按教学场景分类，点亮星标即可置顶</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
@@ -361,8 +361,8 @@ const wallpapers = [
             <path d="m21 21-4.3-4.3" />
           </svg>
         </div>
-        <h3 class="mt-3 text-sm font-semibold text-slate-900">没有找到匹配的教学资源</h3>
-        <p class="mt-1 text-xs text-slate-600">试试换个关键词，或按回车使用外部搜索引擎</p>
+        <h3 class="mt-3 text-sm font-semibold text-slate-900">暂无置顶的教学网站</h3>
+        <p class="mt-1 text-xs text-slate-600">点击任意网站卡片右上角的星标，即可把常用入口固定到这里</p>
         <button
           id="resetFilterBtn"
           type="button"
@@ -438,7 +438,6 @@ const wallpapers = [
 
   const applyFilter = () => {
     if (!siteGrid || !emptyState) return;
-    const kw = (searchInput?.value || '').trim().toLowerCase();
     const cards = Array.from(siteGrid.querySelectorAll<HTMLElement>('.site-card'));
 
     cards.sort((a, b) => {
@@ -452,12 +451,9 @@ const wallpapers = [
     cards.forEach((card) => {
       const cat = card.dataset.cat || '';
       const id = card.dataset.siteId || '';
-      const haystack = card.dataset.search || '';
-      const matchCat =
+      const show =
         activeCategory === 'all' ||
         (activeCategory === 'pinned' ? pins.includes(id) : cat === activeCategory);
-      const matchKw = !kw || haystack.includes(kw);
-      const show = matchCat && matchKw;
       card.classList.toggle('hidden', !show);
       if (show) visibleCount++;
     });
@@ -505,8 +501,6 @@ const wallpapers = [
     applyFilter();
   });
 
-  searchInput?.addEventListener('input', applyFilter);
-
   searchForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = (searchInput?.value || '').trim();
@@ -516,7 +510,6 @@ const wallpapers = [
   });
 
   resetFilterBtn?.addEventListener('click', () => {
-    if (searchInput) searchInput.value = '';
     activeCategory = 'all';
     categoryTabs[0]?.click();
   });
