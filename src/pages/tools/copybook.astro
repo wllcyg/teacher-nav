@@ -4,8 +4,8 @@ import ToolHeader from '../../components/ToolHeader.astro';
 ---
 
 <Layout
-  title="田字格 / 四线三格字帖生成器 · 青禾教研"
-  description="在线生成可打印、可下载 PNG 的中文田字格、米字格与英文四线三格练字帖，支持智能拼音标注、描红与 A4 自动分页打印。"
+  title="A4 练习单生成器 · 青禾教研"
+  description="在线生成可打印、可下载 PNG 的中文田字格、米字格、英文四线三格与数学口算练习单，支持智能拼音标注与 A4 自动分页打印。"
   bodyClass="cootab-bg-dawn text-slate-900"
 >
   <div class="print:hidden">
@@ -18,8 +18,8 @@ import ToolHeader from '../../components/ToolHeader.astro';
       <section class="col-span-12 lg:col-span-4 glass-surface rounded-3xl p-5 sm:p-6 space-y-4 print:hidden">
         <div class="flex items-center justify-between border-b border-slate-900/5 pb-3">
           <div>
-            <h1 class="text-base font-semibold text-slate-900">字帖生成器</h1>
-            <p class="text-xs text-slate-500">支持智能拼音、米字格与 A4 自动分页</p>
+            <h1 class="text-base font-semibold text-slate-900">A4 练习单生成器</h1>
+            <p class="text-xs text-slate-500">语文字帖 / 英语四线格 / 数学口算 A4 打印</p>
           </div>
           <span id="pageCountBadge" class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
             共 1 页 A4
@@ -401,7 +401,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     ctx.textAlign = 'center';
     ctx.font = '20px "Microsoft YaHei", sans-serif';
     const pageInfo = totalPages > 1 ? ` · 第 ${pageIdx + 1} / ${totalPages} 页` : '';
-    ctx.fillText(`青禾教研 · 在线字帖生成${pageInfo}`, PAGE_W / 2, PAGE_H - 36);
+    ctx.fillText(`青禾教研 · A4 练习单生成${pageInfo}`, PAGE_W / 2, PAGE_H - 36);
   };
 
   const createPageCanvas = (): HTMLCanvasElement => {
