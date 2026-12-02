@@ -158,9 +158,36 @@ import ToolHeader from '../../components/ToolHeader.astro';
         </div>
       </section>
 
-      <!-- 右侧多页 A4 实时预览区 -->
-      <section class="col-span-12 lg:col-span-8 glass-surface rounded-3xl p-4 sm:p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
-        <div id="pagesContainer" class="mx-auto max-w-[680px] space-y-5 print:m-0 print:max-w-none print:space-y-0"></div>
+      <!-- 右侧多页 A4 实时预览区（单页视图 + 右侧上下翻页控件） -->
+      <section class="relative col-span-12 lg:col-span-8 glass-surface rounded-3xl p-4 sm:p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
+        <div class="flex items-center justify-center gap-3 print:block">
+          <div id="pagesContainer" class="flex-1 mx-auto max-w-[660px] print:m-0 print:max-w-none"></div>
+
+          <!-- 右侧上下翻页控制条 -->
+          <div id="pagerDock" class="hidden flex-col items-center gap-2 rounded-2xl border border-white/80 bg-white/85 p-2 shadow-md backdrop-blur-md print:hidden">
+            <button
+              id="prevPageBtn"
+              type="button"
+              title="上一页"
+              class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-all hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m18 15-6-6-6 6" />
+              </svg>
+            </button>
+            <span id="pagerLabel" class="py-1 text-xs font-semibold text-slate-700 tabular-nums">1/1</span>
+            <button
+              id="nextPageBtn"
+              type="button"
+              title="下一页"
+              class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-all hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   </main>
@@ -212,8 +239,13 @@ import ToolHeader from '../../components/ToolHeader.astro';
   };
 
   let cbMode: CbMode = 'hanzi';
+  let currentPageIdx = 0;
 
   const pagesContainer = document.getElementById('pagesContainer')!;
+  const pagerDock = document.getElementById('pagerDock')!;
+  const pagerLabel = document.getElementById('pagerLabel')!;
+  const prevPageBtn = document.getElementById('prevPageBtn') as HTMLButtonElement;
+  const nextPageBtn = document.getElementById('nextPageBtn') as HTMLButtonElement;
   const pageCountBadge = document.getElementById('pageCountBadge')!;
   const titleInput = document.getElementById('cbTitleInput') as HTMLInputElement;
   const contentInput = document.getElementById('cbContentInput') as HTMLTextAreaElement;
@@ -484,6 +516,23 @@ import ToolHeader from '../../components/ToolHeader.astro';
     }
   };
 
+  const syncActivePage = () => {
+    const pages = Array.from(pagesContainer.querySelectorAll<HTMLCanvasElement>('.copybook-page'));
+    const total = pages.length;
+    if (currentPageIdx >= total) currentPageIdx = Math.max(0, total - 1);
+    if (currentPageIdx < 0) currentPageIdx = 0;
+
+    pages.forEach((p, idx) => {
+      p.classList.toggle('hidden', idx !== currentPageIdx);
+    });
+
+    pagerDock.classList.toggle('hidden', total <= 1);
+    pagerDock.classList.toggle('flex', total > 1);
+    pagerLabel.textContent = `${currentPageIdx + 1}/${total}`;
+    prevPageBtn.disabled = currentPageIdx === 0;
+    nextPageBtn.disabled = currentPageIdx >= total - 1;
+  };
+
   const renderAllPages = () => {
     pagesContainer.innerHTML = '';
     if (cbMode === 'hanzi') {
@@ -491,7 +540,18 @@ import ToolHeader from '../../components/ToolHeader.astro';
     } else {
       renderEnglishPages();
     }
+    syncActivePage();
   };
+
+  prevPageBtn.addEventListener('click', () => {
+    currentPageIdx--;
+    syncActivePage();
+  });
+
+  nextPageBtn.addEventListener('click', () => {
+    currentPageIdx++;
+    syncActivePage();
+  });
 
   document.querySelectorAll<HTMLButtonElement>('.cb-mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
