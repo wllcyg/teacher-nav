@@ -1,0 +1,436 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ToolHeader from '../../components/ToolHeader.astro';
+---
+
+<Layout
+  title="批量电子奖状生成器 · 青禾教研"
+  description="免登录在线批量生成高清电子奖状，粘贴获奖名单即可一键预览与导出 PNG 图片。"
+  bodyClass="cootab-bg-dawn text-slate-900"
+>
+  <ToolHeader activeTool="certificate" />
+
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <div class="grid grid-cols-12 gap-5 items-start">
+      <!-- 左侧：奖状内容设置 -->
+      <section class="col-span-12 lg:col-span-5 glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-900/5 pb-3">
+          <div>
+            <h1 class="text-base font-semibold text-slate-900">批量电子奖状</h1>
+            <p class="text-xs text-slate-500">粘贴名单即可批量出图，无需登录</p>
+          </div>
+          <span id="certCountBadge" class="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+            共 3 张
+          </span>
+        </div>
+
+        <!-- 模板风格 -->
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">奖状样式</label>
+          <div class="grid grid-cols-3 gap-2" id="themeGroup">
+            <button type="button" data-theme="classic" class="theme-btn rounded-xl border-2 border-rose-500 bg-rose-50/80 py-2 text-xs font-semibold text-rose-800 cursor-pointer">
+              红金经典
+            </button>
+            <button type="button" data-theme="forest" class="theme-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer">
+              学院墨绿
+            </button>
+            <button type="button" data-theme="star" class="theme-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer">
+              星光蔚蓝
+            </button>
+          </div>
+        </div>
+
+        <!-- 标题与奖项 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">主标题</label>
+            <input
+              id="titleInput"
+              type="text"
+              value="奖 状"
+              maxlength="12"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">荣誉称号</label>
+            <input
+              id="awardInput"
+              type="text"
+              value="三好学生"
+              maxlength="18"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- 获奖名单 -->
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">
+            获奖学生名单（支持换行、逗号、空格分隔）
+          </label>
+          <textarea
+            id="namesInput"
+            rows="3"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+          >林子涵
+陈宇轩
+张若曦</textarea>
+        </div>
+
+        <!-- 表彰正文 -->
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">表彰正文</label>
+          <textarea
+            id="bodyInput"
+            rows="2"
+            maxlength="80"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+          >在本学期课堂学习与班级活动中表现优异，特发此状，以资鼓励。</textarea>
+        </div>
+
+        <!-- 落款与日期 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">落款单位/老师</label>
+            <input
+              id="issuerInput"
+              type="text"
+              value="高一(3)班 班主任"
+              maxlength="24"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">落款日期</label>
+            <input
+              id="dateInput"
+              type="text"
+              maxlength="20"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：实时高清预览与批量导出 -->
+      <section class="col-span-12 lg:col-span-7 glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button
+              id="prevBtn"
+              type="button"
+              class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              ← 上一张
+            </button>
+            <span id="previewIndexText" class="text-xs font-medium text-slate-600 tabular-nums">
+              1 / 3 · 林子涵
+            </span>
+            <button
+              id="nextBtn"
+              type="button"
+              class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              下一张 →
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="downloadOneBtn"
+              type="button"
+              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+            >
+              下载当前张 PNG
+            </button>
+            <button
+              id="downloadAllBtn"
+              type="button"
+              class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 cursor-pointer"
+            >
+              批量导出全部
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-md">
+          <canvas id="certCanvas" width="1600" height="1130" class="block w-full h-auto"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { parseRosterText } from '../../utils/roster';
+
+  type ThemeId = 'classic' | 'forest' | 'star';
+
+  interface CertTheme {
+    bg: string;
+    outerBorder: string;
+    innerBorder: string;
+    titleColor: string;
+    accentColor: string;
+    textColor: string;
+    sealColor: string;
+  }
+
+  const THEMES: Record<ThemeId, CertTheme> = {
+    classic: {
+      bg: '#FFFDF7',
+      outerBorder: '#B91C1C',
+      innerBorder: '#D97706',
+      titleColor: '#991B1B',
+      accentColor: '#B45309',
+      textColor: '#1F2937',
+      sealColor: 'rgba(185, 28, 28, 0.78)',
+    },
+    forest: {
+      bg: '#FAF9F4',
+      outerBorder: '#1E4D3B',
+      innerBorder: '#92400E',
+      titleColor: '#1E4D3B',
+      accentColor: '#B45309',
+      textColor: '#1C1917',
+      sealColor: 'rgba(30, 77, 59, 0.78)',
+    },
+    star: {
+      bg: '#F8FAFF',
+      outerBorder: '#1D4ED8',
+      innerBorder: '#0284C7',
+      titleColor: '#1E3A8A',
+      accentColor: '#0369A1',
+      textColor: '#0F172A',
+      sealColor: 'rgba(29, 78, 216, 0.76)',
+    },
+  };
+
+  let activeTheme: ThemeId = 'classic';
+  let currentIdx = 0;
+
+  const canvas = document.getElementById('certCanvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+
+  const titleInput = document.getElementById('titleInput') as HTMLInputElement;
+  const awardInput = document.getElementById('awardInput') as HTMLInputElement;
+  const namesInput = document.getElementById('namesInput') as HTMLTextAreaElement;
+  const bodyInput = document.getElementById('bodyInput') as HTMLTextAreaElement;
+  const issuerInput = document.getElementById('issuerInput') as HTMLInputElement;
+  const dateInput = document.getElementById('dateInput') as HTMLInputElement;
+
+  const certCountBadge = document.getElementById('certCountBadge')!;
+  const previewIndexText = document.getElementById('previewIndexText')!;
+  const prevBtn = document.getElementById('prevBtn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('nextBtn') as HTMLButtonElement;
+  const downloadOneBtn = document.getElementById('downloadOneBtn') as HTMLButtonElement;
+  const downloadAllBtn = document.getElementById('downloadAllBtn') as HTMLButtonElement;
+
+  const now = new Date();
+  dateInput.value = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+
+  const getNames = () => {
+    const parsed = parseRosterText(namesInput.value);
+    return parsed.length > 0 ? parsed : ['同学'];
+  };
+
+  const wrapText = (text: string, maxWidth: number, font: string): string[] => {
+    ctx.font = font;
+    const lines: string[] = [];
+    let current = '';
+    for (const ch of text) {
+      if (ch === '\n') {
+        lines.push(current);
+        current = '';
+        continue;
+      }
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = ch;
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  };
+
+  const drawCertificate = (studentName: string) => {
+    const t = THEMES[activeTheme];
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // 背景底色
+    ctx.fillStyle = t.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 外边框与内金线边框
+    ctx.strokeStyle = t.outerBorder;
+    ctx.lineWidth = 18;
+    ctx.strokeRect(46, 46, W - 92, H - 92);
+
+    ctx.strokeStyle = t.innerBorder;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(72, 72, W - 144, H - 144);
+
+    // 四角装饰折线
+    const cornerSize = 38;
+    ctx.strokeStyle = t.outerBorder;
+    ctx.lineWidth = 6;
+    [
+      [72, 72, 1, 1],
+      [W - 72, 72, -1, 1],
+      [72, H - 72, 1, -1],
+      [W - 72, H - 72, -1, -1],
+    ].forEach(([cx, cy, dx, dy]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * cornerSize);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * cornerSize, cy);
+      ctx.stroke();
+    });
+
+    // 主标题
+    ctx.textAlign = 'center';
+    ctx.fillStyle = t.titleColor;
+    ctx.font = 'bold 104px "Noto Serif SC", "Songti SC", Georgia, serif';
+    ctx.fillText(titleInput.value.trim() || '奖 状', W / 2, 235);
+
+    // 标题下方分隔线
+    ctx.strokeStyle = t.innerBorder;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 180, 272);
+    ctx.lineTo(W / 2 + 180, 272);
+    ctx.stroke();
+
+    // 获奖学生称呼
+    ctx.textAlign = 'left';
+    ctx.fillStyle = t.textColor;
+    ctx.font = 'bold 54px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(`${studentName} 同学：`, 170, 395);
+
+    // 下划线强调姓名
+    const nameWidth = ctx.measureText(studentName).width;
+    ctx.strokeStyle = t.innerBorder;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(170, 410);
+    ctx.lineTo(170 + nameWidth + 10, 410);
+    ctx.stroke();
+
+    // 表彰正文（自动换行）
+    const bodyFont = '42px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const lines = wrapText(bodyInput.value.trim(), W - 360, bodyFont);
+    ctx.font = bodyFont;
+    ctx.fillStyle = t.textColor;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, 230, 495 + i * 68);
+    });
+
+    // 荣誉称号高亮居中展示
+    const award = awardInput.value.trim();
+    if (award) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = t.accentColor;
+      ctx.font = 'bold 68px "Noto Serif SC", "Songti SC", Georgia, serif';
+      ctx.fillText(`「 ${award} 」`, W / 2, 745);
+    }
+
+    // 圆形荣誉印章装饰
+    ctx.save();
+    ctx.translate(W - 310, 880);
+    ctx.strokeStyle = t.sealColor;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = t.sealColor;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 28px "Noto Serif SC", serif';
+    ctx.fillText('★ 荣誉印章 ★', 0, 10);
+    ctx.restore();
+
+    // 落款与日期
+    ctx.textAlign = 'right';
+    ctx.fillStyle = t.textColor;
+    ctx.font = '36px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(issuerInput.value.trim(), W - 180, 875);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '32px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(dateInput.value.trim(), W - 180, 935);
+  };
+
+  const renderPreview = () => {
+    const names = getNames();
+    if (currentIdx >= names.length) currentIdx = 0;
+    if (currentIdx < 0) currentIdx = names.length - 1;
+
+    certCountBadge.textContent = `共 ${names.length} 张`;
+    previewIndexText.textContent = `${currentIdx + 1} / ${names.length} · ${names[currentIdx]}`;
+    drawCertificate(names[currentIdx]);
+  };
+
+  const downloadCanvasAsPng = (filename: string) => {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.theme-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTheme = (btn.dataset.theme as ThemeId) || 'classic';
+      document.querySelectorAll<HTMLButtonElement>('.theme-btn').forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'theme-btn rounded-xl border-2 border-indigo-500 bg-indigo-50/80 py-2 text-xs font-semibold text-indigo-800 cursor-pointer'
+          : 'theme-btn rounded-xl border border-slate-200 bg-white/80 py-2 text-xs font-medium text-slate-700 hover:bg-white cursor-pointer';
+      });
+      renderPreview();
+    });
+  });
+
+  [titleInput, awardInput, namesInput, bodyInput, issuerInput, dateInput].forEach((el) => {
+    el.addEventListener('input', renderPreview);
+  });
+
+  prevBtn.addEventListener('click', () => {
+    currentIdx--;
+    renderPreview();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    currentIdx++;
+    renderPreview();
+  });
+
+  downloadOneBtn.addEventListener('click', () => {
+    const names = getNames();
+    const name = names[currentIdx] || '同学';
+    downloadCanvasAsPng(`奖状_${name}.png`);
+  });
+
+  downloadAllBtn.addEventListener('click', async () => {
+    const names = getNames();
+    downloadAllBtn.disabled = true;
+    const oldText = downloadAllBtn.textContent;
+    for (let i = 0; i < names.length; i++) {
+      downloadAllBtn.textContent = `导出中 (${i + 1}/${names.length})...`;
+      drawCertificate(names[i]);
+      downloadCanvasAsPng(`奖状_${names[i]}.png`);
+      await new Promise((r) => setTimeout(r, 220));
+    }
+    renderPreview();
+    downloadAllBtn.disabled = false;
+    downloadAllBtn.textContent = oldText;
+  });
+
+  renderPreview();
+</script>
