@@ -1,5 +1,6 @@
 import type { ClassRoster, StudentRecord } from './roster';
 
+export const API_BASE = (import.meta.env.PUBLIC_API_BASE || '').replace(/\/$/, '');
 export const AUTH_TOKEN_KEY = 'teacher_nav_token_v1';
 export const AUTH_USER_KEY = 'teacher_nav_user_v1';
 
@@ -73,7 +74,7 @@ export async function pullClassesFromCloud(): Promise<ClassRoster[] | null> {
   const token = getToken();
   if (!token) return null;
   try {
-    const res = await fetch('/api/classes', {
+    const res = await fetch(`${API_BASE}/api/classes`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.status === 401) {
@@ -96,7 +97,7 @@ export async function pushClassesToCloud(classes: ClassRoster[]): Promise<ClassR
       name: c.name,
       students: c.students,
     }));
-    const res = await fetch('/api/classes', {
+    const res = await fetch(`${API_BASE}/api/classes`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
