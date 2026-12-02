@@ -13,6 +13,7 @@ export interface SiteItem {
 export type CategoryId =
   | 'official'
   | 'prep'
+  | 'material'
   | 'exam'
   | 'classroom'
   | 'ai'
@@ -60,10 +61,11 @@ export const SEARCH_ENGINES: SearchEngine[] = [
 export const CATEGORIES: CategoryMeta[] = [
   { id: 'official', label: '官方教材' },
   { id: 'prep', label: '备课课件' },
+  { id: 'material', label: 'PPT与素材' },
   { id: 'exam', label: '试题组卷' },
   { id: 'classroom', label: '课堂仿真' },
   { id: 'ai', label: 'AI 提效' },
-  { id: 'growth', label: '教研提升' },
+  { id: 'growth', label: '教研文献' },
 ];
 
 export const SITES: SiteItem[] = [
@@ -282,5 +284,122 @@ export const SITES: SiteItem[] = [
     badge: '免费公开课',
     badgeTone: 'emerald',
     description: '国内外名校公开课与 TED 演讲，拓展课堂延伸素材。',
+  },
+  {
+    id: 'officeplus',
+    name: '微软 OfficePLUS',
+    url: 'https://www.officeplus.cn',
+    category: 'material',
+    badge: '完全免费',
+    badgeTone: 'emerald',
+    description: '微软官方免费模板库，含大量学术汇报、公开课与主题班会 PPT。',
+  },
+  {
+    id: 'ypppt',
+    name: '优品 PPT',
+    url: 'https://www.ypppt.com',
+    category: 'material',
+    badge: '免登录下载',
+    badgeTone: 'emerald',
+    description: '老牌免费 PPT 模板站，设有专门的中小学各学科教师课件分类。',
+  },
+  {
+    id: '1ppt',
+    name: '第一 PPT',
+    url: 'http://www.1ppt.com',
+    category: 'material',
+    badge: '免费课件模板',
+    badgeTone: 'emerald',
+    description: '海量中小学各年级、各学科教学幻灯片模板，免登录直接下载。',
+  },
+  {
+    id: 'pixabay',
+    name: 'Pixabay 无版权图库',
+    url: 'https://pixabay.com',
+    category: 'material',
+    badge: '免费商用',
+    badgeTone: 'emerald',
+    description: '全中文界面，海量水墨古风插画、教学配图与视频，无版权纠纷。',
+  },
+  {
+    id: 'pexels',
+    name: 'Pexels 高清素材',
+    url: 'https://www.pexels.com',
+    category: 'material',
+    badge: '免费商用',
+    badgeTone: 'emerald',
+    description: '高质量自然与人文摄影图库及短视频素材，支持中文搜索。',
+  },
+  {
+    id: 'unsplash',
+    name: 'Unsplash 摄影图库',
+    url: 'https://unsplash.com',
+    category: 'material',
+    badge: '免费商用',
+    badgeTone: 'emerald',
+    description: '高质感艺术摄影背景图库，适合做公开课封面与文学课件配图。',
+  },
+  {
+    id: 'gushiwen',
+    name: '古诗文网',
+    url: 'https://www.gushiwen.cn',
+    category: 'prep',
+    badge: '完全免费',
+    badgeTone: 'emerald',
+    description: '覆盖中小学全部古诗文原文、注释、译文、赏析与名家点评。',
+  },
+  {
+    id: 'zdic',
+    name: '汉典',
+    url: 'https://www.zdic.net',
+    category: 'prep',
+    badge: '完全免费',
+    badgeTone: 'emerald',
+    description: '权威汉字、词语、成语、康熙字典与说文解字查询工具。',
+  },
+  {
+    id: 'nobook',
+    name: 'NOBOOK 虚拟实验',
+    url: 'https://www.nobook.com',
+    category: 'classroom',
+    badge: '部分付费',
+    badgeTone: 'amber',
+    description: '中小学物理、化学、生物 H5 仿真实验平台，支持自由组装器材。',
+  },
+  {
+    id: 'judao',
+    name: '矩道虚拟实验室',
+    url: 'https://www.judaoedu.com',
+    category: 'classroom',
+    badge: '部分付费',
+    badgeTone: 'amber',
+    description: '3D/VR 学科探究实验室，覆盖理化生、小学科学与地理。',
+  },
+  {
+    id: 'ilabx',
+    name: '实验空间 (国家仿真)',
+    url: 'https://www.ilab-x.com',
+    category: 'classroom',
+    badge: '官方免费',
+    badgeTone: 'indigo',
+    description: '国家级虚拟仿真实验共享平台，汇集高校高水平 3D/VR 实验课。',
+  },
+  {
+    id: 'wedulab',
+    name: 'WeduLab 交互实验室',
+    url: 'https://wedulab.com',
+    category: 'classroom',
+    badge: '学科仿真',
+    badgeTone: 'sky',
+    description: '轻量化理化生与数学交互式原理演示工具，适合课堂投屏讲解。',
+  },
+  {
+    id: 'ncpssd',
+    name: '国家哲学社会科学文献中心',
+    url: 'https://www.ncpssd.org',
+    category: 'growth',
+    badge: '免费论文',
+    badgeTone: 'emerald',
+    description: '国家级公益学术平台，免费检索与下载教育学及社科期刊论文。',
   },
 ];
