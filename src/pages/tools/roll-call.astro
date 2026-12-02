@@ -394,10 +394,12 @@ import ToolHeader from '../../components/ToolHeader.astro';
         node.el.style.zIndex = String(Math.round(z2 + radius));
       }
 
-      if (boostSpeed > 0.01) {
-        boostSpeed *= 0.96;
-      } else {
-        boostSpeed = 0;
+      if (rollingTimer === null) {
+        if (boostSpeed > 0.01) {
+          boostSpeed *= 0.94;
+        } else {
+          boostSpeed = 0;
+        }
       }
     }
     requestAnimationFrame(animateCloud);
@@ -556,13 +558,14 @@ import ToolHeader from '../../components/ToolHeader.astro';
     spotlightOverlay.classList.add('hidden');
     spotlightOverlay.classList.remove('flex');
     cloudStage.classList.remove('opacity-25', 'blur-[1px]');
-    boostSpeed = 7;
+    boostSpeed = 28;
 
     let ticks = 0;
+    const totalTicks = viewMode === 'cloud' ? 30 : 16;
     rollingTimer = window.setInterval(() => {
       ticks++;
       renderNames(pickRandom(all, count), false);
-      if (ticks >= 14) {
+      if (ticks >= totalTicks) {
         if (rollingTimer !== null) clearInterval(rollingTimer);
         rollingTimer = null;
 
