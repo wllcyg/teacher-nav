@@ -5,88 +5,190 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
 <Layout
   title="一键随机分组 · 青禾教研"
-  description="课堂随机分组工具，快速将班级花名册平均分成学习小组。"
-  bodyClass="bg-[#F2F7F4] text-slate-900"
+  description="课堂随机分组工具，支持多班级切换、按组数或每组人数分组、点选互换微调与组长指定。"
+  bodyClass="cootab-bg-sage text-slate-900"
 >
   <ToolHeader activeTool="grouping" />
 
   <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 space-y-6">
-    <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm">
+    <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/80 bg-white/85 backdrop-blur-xl p-5 shadow-lg shadow-slate-900/5">
       <div class="flex flex-wrap items-center gap-3">
-        <label class="text-sm font-medium text-slate-700">分成组数：</label>
+        <!-- 班级选择 -->
         <select
-          id="groupCount"
-          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
-        >
-          {
-            [2, 3, 4, 5, 6, 8, 10].map((n) => (
-              <option value={n} selected={n === 4}>
-                {n} 个小组
-              </option>
-            ))
-          }
-        </select>
-        <span id="totalInfo" class="text-xs text-slate-500">共 15 名同学</span>
+          id="classSelect"
+          class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:border-sky-500 focus:outline-none"
+        ></select>
+
+        <!-- 分组方式 -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-0.5">
+          <button
+            id="byGroupsBtn"
+            type="button"
+            class="rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-xs cursor-pointer"
+          >
+            按组数分
+          </button>
+          <button
+            id="bySizeBtn"
+            type="button"
+            class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+          >
+            按每组人数
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="countLabel" class="text-xs sm:text-sm text-slate-600">分成</span>
+          <select
+            id="groupCount"
+            class="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs sm:text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+          >
+            {
+              [2, 3, 4, 5, 6, 8, 10].map((n) => (
+                <option value={n} selected={n === 4}>
+                  {n}
+                </option>
+              ))
+            }
+          </select>
+          <span id="countUnit" class="text-xs sm:text-sm text-slate-600">组</span>
+        </div>
+
+        <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
+          <input id="leaderCheck" type="checkbox" checked class="h-4 w-4 rounded accent-sky-600" />
+          <span>随机指定组长</span>
+        </label>
       </div>
 
       <div class="flex items-center gap-2">
         <button
           id="shuffleBtn"
           type="button"
-          class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-sky-700 active:scale-[0.98] cursor-pointer"
+          class="rounded-xl bg-sky-600 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-all hover:bg-sky-700 active:scale-[0.98] cursor-pointer"
         >
-          一键随机分组
+          重新随机分组
         </button>
         <button
           id="copyBtn"
           type="button"
-          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
         >
           复制结果
         </button>
       </div>
     </section>
 
+    <p id="swapHint" class="text-center text-xs text-slate-600">
+      提示：依次点击任意两位同学可跨组互换位置（微调结果会自动保存在本地）
+    </p>
+
     <section id="groupsGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></section>
   </main>
 </Layout>
 
 <script>
-  import { loadRoster } from '../../utils/roster';
+  import {
+    getActiveClassId,
+    loadClasses,
+    saveClasses,
+    type ClassRoster,
+  } from '../../utils/roster';
 
-  const roster = loadRoster();
+  const GROUPS_CACHE_KEY = 'teacher_nav_groups_cache_v1';
+
+  let classes: ClassRoster[] = loadClasses();
+  let activeClassId = getActiveClassId(classes);
+  let splitMode: 'groups' | 'size' = 'groups';
+  let currentGroups: string[][] = [];
+  let selectedPos: { groupIdx: number; memberIdx: number } | null = null;
+
+  const classSelect = document.getElementById('classSelect') as HTMLSelectElement;
+  const byGroupsBtn = document.getElementById('byGroupsBtn') as HTMLButtonElement;
+  const bySizeBtn = document.getElementById('bySizeBtn') as HTMLButtonElement;
+  const countLabel = document.getElementById('countLabel')!;
+  const countUnit = document.getElementById('countUnit')!;
   const groupCount = document.getElementById('groupCount') as HTMLSelectElement;
-  const totalInfo = document.getElementById('totalInfo')!;
+  const leaderCheck = document.getElementById('leaderCheck') as HTMLInputElement;
   const groupsGrid = document.getElementById('groupsGrid')!;
   const shuffleBtn = document.getElementById('shuffleBtn') as HTMLButtonElement;
   const copyBtn = document.getElementById('copyBtn') as HTMLButtonElement;
+  const swapHint = document.getElementById('swapHint')!;
 
-  let currentGroups: string[][] = [];
-  totalInfo.textContent = `共 ${roster.length} 名同学（可在随机点名页编辑名单）`;
+  const getCurrentClass = () =>
+    classes.find((c) => c.id === activeClassId) || classes[0];
 
-  const generateGroups = () => {
-    const count = Math.min(Number(groupCount.value) || 4, Math.max(1, roster.length));
-    const shuffled = [...roster].sort(() => Math.random() - 0.5);
-    const groups: string[][] = Array.from({ length: count }, () => []);
-    shuffled.forEach((name, idx) => {
-      groups[idx % count].push(name);
-    });
-    currentGroups = groups;
+  const loadCachedGroups = (classId: string): string[][] | null => {
+    try {
+      const raw = localStorage.getItem(GROUPS_CACHE_KEY);
+      if (!raw) return null;
+      const map = JSON.parse(raw);
+      const list = map?.[classId];
+      return Array.isArray(list) && list.length > 0 ? list : null;
+    } catch {
+      return null;
+    }
+  };
 
-    groupsGrid.innerHTML = groups
+  const saveCachedGroups = (classId: string, groups: string[][]) => {
+    try {
+      const raw = localStorage.getItem(GROUPS_CACHE_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      map[classId] = groups;
+      localStorage.setItem(GROUPS_CACHE_KEY, JSON.stringify(map));
+    } catch {
+      // 忽略存储异常
+    }
+  };
+
+  const renderClassSelect = () => {
+    classSelect.innerHTML = classes
       .map(
-        (members, idx) => `
-        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        (c) =>
+          `<option value="${c.id}" ${c.id === activeClassId ? 'selected' : ''}>${c.name} (${c.students.length}人)</option>`
+      )
+      .join('');
+  };
+
+  const renderGroups = () => {
+    const showLeader = leaderCheck.checked;
+    if (currentGroups.length === 0) {
+      groupsGrid.innerHTML =
+        '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/70 p-10 text-center text-sm text-slate-500">当前班级暂无名单，请先去「随机点名」粘贴名单</div>';
+      return;
+    }
+
+    groupsGrid.innerHTML = currentGroups
+      .map(
+        (members, gIdx) => `
+        <div class="rounded-2xl border border-white/80 bg-white/85 backdrop-blur-xl p-5 shadow-sm">
           <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <span class="text-sm font-semibold text-slate-900">第 ${idx + 1} 组</span>
+            <span class="text-sm font-semibold text-slate-900">第 ${gIdx + 1} 组</span>
             <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">${members.length} 人</span>
           </div>
           <div class="flex flex-wrap gap-2">
             ${members
-              .map(
-                (m) =>
-                  `<span class="rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-700">${m}</span>`
-              )
+              .map((m, mIdx) => {
+                const isSelected =
+                  selectedPos?.groupIdx === gIdx && selectedPos?.memberIdx === mIdx;
+                const isLeader = showLeader && mIdx === 0;
+                return `
+                  <button
+                    type="button"
+                    data-g="${gIdx}"
+                    data-m="${mIdx}"
+                    class="member-chip inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-medium transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-sky-600 text-white ring-2 ring-sky-400/50 scale-105'
+                        : isLeader
+                          ? 'bg-amber-50 text-amber-900 border border-amber-200/80 hover:bg-amber-100'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+                    }"
+                  >
+                    ${isLeader ? '<span class="text-[10px] font-bold text-amber-600">组长</span>' : ''}
+                    <span>${m}</span>
+                  </button>
+                `;
+              })
               .join('')}
           </div>
         </div>
@@ -95,12 +197,101 @@ import ToolHeader from '../../components/ToolHeader.astro';
       .join('');
   };
 
-  shuffleBtn.addEventListener('click', generateGroups);
+  const generateGroups = () => {
+    selectedPos = null;
+    const roster = getCurrentClass()?.students || [];
+    if (roster.length === 0) {
+      currentGroups = [];
+      renderGroups();
+      return;
+    }
+
+    const val = Math.max(1, Number(groupCount.value) || 4);
+    const totalGroups =
+      splitMode === 'groups'
+        ? Math.min(val, roster.length)
+        : Math.max(1, Math.ceil(roster.length / val));
+
+    const shuffled = [...roster].sort(() => Math.random() - 0.5);
+    const groups: string[][] = Array.from({ length: totalGroups }, () => []);
+    shuffled.forEach((name, idx) => {
+      groups[idx % totalGroups].push(name);
+    });
+
+    currentGroups = groups;
+    saveCachedGroups(activeClassId, currentGroups);
+    renderGroups();
+  };
+
+  const switchSplitMode = (next: 'groups' | 'size') => {
+    splitMode = next;
+    const isGroups = next === 'groups';
+    byGroupsBtn.className = isGroups
+      ? 'rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-xs cursor-pointer'
+      : 'rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+    bySizeBtn.className = !isGroups
+      ? 'rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-xs cursor-pointer'
+      : 'rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+    countLabel.textContent = isGroups ? '分成' : '每组';
+    countUnit.textContent = isGroups ? '组' : '人';
+    generateGroups();
+  };
+
+  byGroupsBtn.addEventListener('click', () => switchSplitMode('groups'));
+  bySizeBtn.addEventListener('click', () => switchSplitMode('size'));
   groupCount.addEventListener('change', generateGroups);
+  leaderCheck.addEventListener('change', renderGroups);
+  shuffleBtn.addEventListener('click', generateGroups);
+
+  classSelect.addEventListener('change', () => {
+    activeClassId = classSelect.value;
+    saveClasses(classes, activeClassId);
+    selectedPos = null;
+    const cached = loadCachedGroups(activeClassId);
+    if (cached) {
+      currentGroups = cached;
+      renderGroups();
+    } else {
+      generateGroups();
+    }
+  });
+
+  groupsGrid.addEventListener('click', (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLButtonElement>('.member-chip');
+    if (!chip) return;
+    const gIdx = Number(chip.dataset.g);
+    const mIdx = Number(chip.dataset.m);
+
+    if (!selectedPos) {
+      selectedPos = { groupIdx: gIdx, memberIdx: mIdx };
+      swapHint.textContent = `已选中「${currentGroups[gIdx][mIdx]}」，请点击另一位同学完成互换`;
+      renderGroups();
+      return;
+    }
+
+    const prev = selectedPos;
+    selectedPos = null;
+    swapHint.textContent = '提示：依次点击任意两位同学可跨组互换位置（微调结果会自动保存在本地）';
+
+    if (prev.groupIdx === gIdx && prev.memberIdx === mIdx) {
+      renderGroups();
+      return;
+    }
+
+    const temp = currentGroups[prev.groupIdx][prev.memberIdx];
+    currentGroups[prev.groupIdx][prev.memberIdx] = currentGroups[gIdx][mIdx];
+    currentGroups[gIdx][mIdx] = temp;
+    saveCachedGroups(activeClassId, currentGroups);
+    renderGroups();
+  });
 
   copyBtn.addEventListener('click', async () => {
+    const showLeader = leaderCheck.checked;
     const text = currentGroups
-      .map((g, idx) => `第${idx + 1}组：${g.join('、')}`)
+      .map((g, idx) => {
+        const list = g.map((m, i) => (showLeader && i === 0 ? `${m}(组长)` : m)).join('、');
+        return `第${idx + 1}组：${list}`;
+      })
       .join('\n');
     await navigator.clipboard?.writeText(text);
     const old = copyBtn.textContent;
@@ -110,5 +301,24 @@ import ToolHeader from '../../components/ToolHeader.astro';
     }, 1500);
   });
 
-  generateGroups();
+  const init = () => {
+    renderClassSelect();
+    const cached = loadCachedGroups(activeClassId);
+    if (cached) {
+      currentGroups = cached;
+      renderGroups();
+    } else {
+      generateGroups();
+    }
+  };
+
+  window.addEventListener('teacher-classes-synced', () => {
+    classes = loadClasses();
+    activeClassId = getActiveClassId(classes);
+    selectedPos = null;
+    renderClassSelect();
+    generateGroups();
+  });
+
+  init();
 </script>
