@@ -1,0 +1,114 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ToolHeader from '../../components/ToolHeader.astro';
+---
+
+<Layout
+  title="一键随机分组 · 师享工作台"
+  description="零广告课堂随机分组工具，快速将班级花名册平均分成学习小组。"
+  bodyClass="bg-[#F2F7F4] text-slate-900"
+>
+  <ToolHeader activeTool="grouping" />
+
+  <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 space-y-6">
+    <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="text-sm font-medium text-slate-700">分成组数：</label>
+        <select
+          id="groupCount"
+          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+        >
+          {
+            [2, 3, 4, 5, 6, 8, 10].map((n) => (
+              <option value={n} selected={n === 4}>
+                {n} 个小组
+              </option>
+            ))
+          }
+        </select>
+        <span id="totalInfo" class="text-xs text-slate-500">共 15 名同学</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="shuffleBtn"
+          type="button"
+          class="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-sky-700 active:scale-[0.98] cursor-pointer"
+        >
+          一键随机分组
+        </button>
+        <button
+          id="copyBtn"
+          type="button"
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          复制结果
+        </button>
+      </div>
+    </section>
+
+    <section id="groupsGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></section>
+  </main>
+</Layout>
+
+<script>
+  import { loadRoster } from '../../utils/roster';
+
+  const roster = loadRoster();
+  const groupCount = document.getElementById('groupCount') as HTMLSelectElement;
+  const totalInfo = document.getElementById('totalInfo')!;
+  const groupsGrid = document.getElementById('groupsGrid')!;
+  const shuffleBtn = document.getElementById('shuffleBtn') as HTMLButtonElement;
+  const copyBtn = document.getElementById('copyBtn') as HTMLButtonElement;
+
+  let currentGroups: string[][] = [];
+  totalInfo.textContent = `共 ${roster.length} 名同学（可在随机点名页编辑名单）`;
+
+  const generateGroups = () => {
+    const count = Math.min(Number(groupCount.value) || 4, Math.max(1, roster.length));
+    const shuffled = [...roster].sort(() => Math.random() - 0.5);
+    const groups: string[][] = Array.from({ length: count }, () => []);
+    shuffled.forEach((name, idx) => {
+      groups[idx % count].push(name);
+    });
+    currentGroups = groups;
+
+    groupsGrid.innerHTML = groups
+      .map(
+        (members, idx) => `
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <span class="text-sm font-semibold text-slate-900">第 ${idx + 1} 组</span>
+            <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">${members.length} 人</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${members
+              .map(
+                (m) =>
+                  `<span class="rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-700">${m}</span>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+      )
+      .join('');
+  };
+
+  shuffleBtn.addEventListener('click', generateGroups);
+  groupCount.addEventListener('change', generateGroups);
+
+  copyBtn.addEventListener('click', async () => {
+    const text = currentGroups
+      .map((g, idx) => `第${idx + 1}组：${g.join('、')}`)
+      .join('\n');
+    await navigator.clipboard?.writeText(text);
+    const old = copyBtn.textContent;
+    copyBtn.textContent = '已复制 ✓';
+    setTimeout(() => {
+      copyBtn.textContent = old;
+    }, 1500);
+  });
+
+  generateGroups();
+</script>
