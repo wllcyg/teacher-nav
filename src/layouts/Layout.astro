@@ -28,5 +28,38 @@ const {
   <body class={`min-h-screen antialiased transition-colors duration-500 selection:bg-indigo-500/15 selection:text-indigo-950 ${bodyClass}`}>
     <slot />
     <AuthModal />
+
+    <!-- 全局小火箭返回顶部按钮 -->
+    <button
+      id="backToTopBtn"
+      type="button"
+      title="返回顶部"
+      aria-label="返回顶部"
+      class="glass-surface print:hidden fixed bottom-6 right-6 z-40 flex h-11 w-11 translate-y-4 items-center justify-center rounded-2xl text-slate-700 opacity-0 pointer-events-none transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-indigo-600 cursor-pointer"
+    >
+      <svg class="h-5 w-5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+        <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+        <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+      </svg>
+    </button>
+
+    <script>
+      const topBtn = document.getElementById('backToTopBtn');
+      const syncTopBtn = () => {
+        if (!topBtn) return;
+        const show = window.scrollY > 240;
+        topBtn.classList.toggle('opacity-0', !show);
+        topBtn.classList.toggle('translate-y-4', !show);
+        topBtn.classList.toggle('pointer-events-none', !show);
+      };
+
+      window.addEventListener('scroll', syncTopBtn, { passive: true });
+      topBtn?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      syncTopBtn();
+    </script>
   </body>
 </html>
