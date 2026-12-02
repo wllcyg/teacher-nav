@@ -5,7 +5,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
 <Layout
   title="田字格 / 四线三格字帖生成器 · 青禾教研"
-  description="在线生成可打印、可下载 PNG 的中文田字格、米字格与英文四线三格练字帖，支持智能拼音标注、描红与 A4 单页打印。"
+  description="在线生成可打印、可下载 PNG 的中文田字格、米字格与英文四线三格练字帖，支持智能拼音标注、描红与 A4 自动分页打印。"
   bodyClass="cootab-bg-dawn text-slate-900"
 >
   <div class="print:hidden">
@@ -19,10 +19,10 @@ import ToolHeader from '../../components/ToolHeader.astro';
         <div class="flex items-center justify-between border-b border-slate-900/5 pb-3">
           <div>
             <h1 class="text-base font-semibold text-slate-900">字帖生成器</h1>
-            <p class="text-xs text-slate-500">支持智能拼音、米字格与 A4 单页打印</p>
+            <p class="text-xs text-slate-500">支持智能拼音、米字格与 A4 自动分页</p>
           </div>
-          <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-            A4 精确适配
+          <span id="pageCountBadge" class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+            共 1 页 A4
           </span>
         </div>
 
@@ -84,7 +84,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
         <!-- 练字内容 -->
         <div>
           <label id="contentLabel" class="block text-xs font-medium text-slate-700 mb-1">
-            输入汉字（自动识别多音字并排版）
+            输入汉字（超出单页将自动分页）
           </label>
           <textarea
             id="cbContentInput"
@@ -158,17 +158,15 @@ import ToolHeader from '../../components/ToolHeader.astro';
         </div>
       </section>
 
-      <!-- 右侧 A4 实时预览区 -->
+      <!-- 右侧多页 A4 实时预览区 -->
       <section class="col-span-12 lg:col-span-8 glass-surface rounded-3xl p-4 sm:p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
-        <div class="mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-md print:m-0 print:max-w-none print:rounded-none print:border-0 print:shadow-none">
-          <canvas id="copybookCanvas" width="1240" height="1754" class="block w-full h-auto"></canvas>
-        </div>
+        <div id="pagesContainer" class="mx-auto max-w-[680px] space-y-5 print:m-0 print:max-w-none print:space-y-0"></div>
       </section>
     </div>
   </main>
 </Layout>
 
-<style>
+<style is:global>
   @media print {
     @page {
       size: A4 portrait;
@@ -176,20 +174,24 @@ import ToolHeader from '../../components/ToolHeader.astro';
     }
     html,
     body {
-      width: 210mm !important;
-      height: 297mm !important;
       margin: 0 !important;
       padding: 0 !important;
-      overflow: hidden !important;
       background: #ffffff !important;
     }
-    #copybookCanvas {
+    .copybook-page {
       width: 210mm !important;
-      height: 297mm !important;
+      height: 296.5mm !important;
       display: block !important;
       margin: 0 !important;
-      page-break-after: avoid !important;
-      break-after: avoid !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .copybook-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
     }
   }
 </style>
@@ -200,6 +202,9 @@ import ToolHeader from '../../components/ToolHeader.astro';
   type CbMode = 'hanzi' | 'english';
   type GridType = 'tian' | 'mi' | 'square';
 
+  const PAGE_W = 1240;
+  const PAGE_H = 1754;
+
   const GRID_COLORS: Record<string, { line: string; accent: string }> = {
     green: { line: '#6EE7B7', accent: '#059669' },
     red: { line: '#FCA5A5', accent: '#DC2626' },
@@ -208,9 +213,8 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
   let cbMode: CbMode = 'hanzi';
 
-  const canvas = document.getElementById('copybookCanvas') as HTMLCanvasElement;
-  const ctx = canvas.getContext('2d')!;
-
+  const pagesContainer = document.getElementById('pagesContainer')!;
+  const pageCountBadge = document.getElementById('pageCountBadge')!;
   const titleInput = document.getElementById('cbTitleInput') as HTMLInputElement;
   const contentInput = document.getElementById('cbContentInput') as HTMLTextAreaElement;
   const contentLabel = document.getElementById('contentLabel')!;
@@ -227,6 +231,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
   const downloadBtn = document.getElementById('downloadBtn') as HTMLButtonElement;
 
   const drawCharGrid = (
+    ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
     size: number,
@@ -245,12 +250,10 @@ import ToolHeader from '../../components/ToolHeader.astro';
     ctx.lineWidth = 1.3;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    // 十字线
     ctx.moveTo(x + size / 2, y);
     ctx.lineTo(x + size / 2, y + size);
     ctx.moveTo(x, y + size / 2);
     ctx.lineTo(x + size, y + size / 2);
-    // 米字格斜对角线
     if (gridType === 'mi') {
       ctx.moveTo(x, y);
       ctx.lineTo(x + size, y + size);
@@ -261,7 +264,14 @@ import ToolHeader from '../../components/ToolHeader.astro';
     ctx.restore();
   };
 
-  const drawPinyinBox = (x: number, y: number, w: number, h: number, lineColor: string) => {
+  const drawPinyinBox = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    lineColor: string
+  ) => {
     ctx.save();
     ctx.strokeStyle = lineColor;
     ctx.lineWidth = 1.1;
@@ -282,9 +292,41 @@ import ToolHeader from '../../components/ToolHeader.astro';
     ctx.restore();
   };
 
-  const drawHanziSheet = () => {
-    const W = canvas.width;
-    const H = canvas.height;
+  const drawPageChrome = (ctx: CanvasRenderingContext2D, pageIdx: number, totalPages: number) => {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 42px "Noto Serif SC", "Songti SC", serif';
+    ctx.fillText(titleInput.value.trim() || '练字帖', PAGE_W / 2, 92);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '24px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('班级：___________   姓名：___________', 88, 142);
+    ctx.textAlign = 'right';
+    ctx.fillText('日期：____月____日', PAGE_W - 88, 142);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.textAlign = 'center';
+    ctx.font = '20px "Microsoft YaHei", sans-serif';
+    const pageInfo = totalPages > 1 ? ` · 第 ${pageIdx + 1} / ${totalPages} 页` : '';
+    ctx.fillText(`青禾教研 · 在线字帖生成${pageInfo}`, PAGE_W / 2, PAGE_H - 36);
+  };
+
+  const createPageCanvas = (): HTMLCanvasElement => {
+    const c = document.createElement('canvas');
+    c.width = PAGE_W;
+    c.height = PAGE_H;
+    c.className =
+      'copybook-page block w-full h-auto rounded-2xl border border-slate-200/80 bg-white shadow-md';
+    pagesContainer.appendChild(c);
+    return c;
+  };
+
+  const renderHanziPages = () => {
     const palette = GRID_COLORS[gridColorSelect.value] || GRID_COLORS.green;
     const withPinyin = pinyinCheck.checked;
     const withAutoPinyin = withPinyin && autoPinyinCheck.checked;
@@ -298,66 +340,74 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
     const cols = 10;
     const marginX = 85;
-    const boxSize = (W - marginX * 2) / cols;
+    const boxSize = (PAGE_W - marginX * 2) / cols;
     const pinyinH = withPinyin ? 40 : 0;
     const rowGap = 16;
     const rowStep = boxSize + pinyinH + rowGap;
-
     const startY = 175;
-    const maxRows = Math.floor((H - startY - 85) / rowStep);
+    const maxRows = Math.floor((PAGE_H - startY - 85) / rowStep);
 
-    for (let r = 0; r < maxRows; r++) {
-      const y = startY + r * rowStep;
-      const rowChar = onePerRow ? rawChars[r] || '' : '';
-      const rowPy = onePerRow ? pyList[r] || '' : '';
+    const itemsPerPage = onePerRow ? maxRows : maxRows * cols;
+    const totalPages = Math.max(1, Math.ceil(rawChars.length / itemsPerPage));
+    pageCountBadge.textContent = `共 ${totalPages} 页 A4`;
 
-      for (let c = 0; c < cols; c++) {
-        const x = marginX + c * boxSize;
-        if (withPinyin) {
-          drawPinyinBox(x, y, boxSize, pinyinH, palette.line);
-        }
-        const boxY = y + pinyinH;
-        drawCharGrid(x, boxY, boxSize, gridType, palette.line, palette.accent);
+    for (let p = 0; p < totalPages; p++) {
+      const c = createPageCanvas();
+      const ctx = c.getContext('2d')!;
+      drawPageChrome(ctx, p, totalPages);
+      const offset = p * itemsPerPage;
 
-        const ch = onePerRow ? rowChar : rawChars[r * cols + c] || '';
-        const py = onePerRow ? rowPy : pyList[r * cols + c] || '';
-        if (!ch || traceMode === 'blank') continue;
+      for (let r = 0; r < maxRows; r++) {
+        const y = startY + r * rowStep;
+        const rowChar = onePerRow ? rawChars[offset + r] || '' : '';
+        const rowPy = onePerRow ? pyList[offset + r] || '' : '';
 
-        let alpha = 0;
-        if (onePerRow) {
-          if (c === 0) alpha = 0.9;
-          else if (traceMode === 'all') alpha = 0.22;
-          else if (traceMode === 'half' && c <= 4) alpha = 0.22;
-        } else {
-          alpha = traceMode === 'first' && r === 0 && c === 0 ? 0.9 : 0.24;
-        }
+        for (let col = 0; col < cols; col++) {
+          const x = marginX + col * boxSize;
+          if (withPinyin) {
+            drawPinyinBox(ctx, x, y, boxSize, pinyinH, palette.line);
+          }
+          const boxY = y + pinyinH;
+          drawCharGrid(ctx, x, boxY, boxSize, gridType, palette.line, palette.accent);
 
-        if (alpha > 0) {
-          if (withAutoPinyin && py) {
-            ctx.save();
-            ctx.fillStyle = `rgba(30, 41, 59, ${Math.max(0.35, alpha)})`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = '22px Arial, "Microsoft YaHei", sans-serif';
-            ctx.fillText(py, x + boxSize / 2, y + pinyinH / 2 + 1);
-            ctx.restore();
+          const ch = onePerRow ? rowChar : rawChars[offset + r * cols + col] || '';
+          const py = onePerRow ? rowPy : pyList[offset + r * cols + col] || '';
+          if (!ch || traceMode === 'blank') continue;
+
+          let alpha = 0;
+          if (onePerRow) {
+            if (col === 0) alpha = 0.9;
+            else if (traceMode === 'all') alpha = 0.22;
+            else if (traceMode === 'half' && col <= 4) alpha = 0.22;
+          } else {
+            alpha = traceMode === 'first' && p === 0 && r === 0 && col === 0 ? 0.9 : 0.24;
           }
 
-          ctx.save();
-          ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.font = '74px "KaiTi", "STKaiti", "Noto Serif SC", serif';
-          ctx.fillText(ch, x + boxSize / 2, boxY + boxSize / 2 + 3);
-          ctx.restore();
+          if (alpha > 0) {
+            if (withAutoPinyin && py) {
+              ctx.save();
+              ctx.fillStyle = `rgba(30, 41, 59, ${Math.max(0.35, alpha)})`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.font = '22px Arial, "Microsoft YaHei", sans-serif';
+              ctx.fillText(py, x + boxSize / 2, y + pinyinH / 2 + 1);
+              ctx.restore();
+            }
+
+            ctx.save();
+            ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '74px "KaiTi", "STKaiti", "Noto Serif SC", serif';
+            ctx.fillText(ch, x + boxSize / 2, boxY + boxSize / 2 + 3);
+            ctx.restore();
+          }
         }
       }
     }
   };
 
-  const drawEnglishSheet = () => {
-    const W = canvas.width;
-    const H = canvas.height;
+  const renderEnglishPages = () => {
     const palette = GRID_COLORS[gridColorSelect.value] || GRID_COLORS.green;
     const traceMode = traceModeSelect.value;
 
@@ -367,93 +417,80 @@ import ToolHeader from '../../components/ToolHeader.astro';
       .filter(Boolean);
 
     const marginX = 90;
-    const lineW = W - marginX * 2;
+    const lineW = PAGE_W - marginX * 2;
     const rowH = 90;
     const rowGap = 36;
     const step = rowH + rowGap;
     const startY = 185;
-    const maxRows = Math.floor((H - startY - 85) / step);
+    const maxRows = Math.floor((PAGE_H - startY - 85) / step);
 
-    for (let r = 0; r < maxRows; r++) {
-      const y = startY + r * step;
+    const totalPages = Math.max(1, Math.ceil(lines.length / maxRows));
+    pageCountBadge.textContent = `共 ${totalPages} 页 A4`;
 
-      [0, 1, 2, 3].forEach((idx) => {
-        const ly = y + idx * (rowH / 3);
+    for (let p = 0; p < totalPages; p++) {
+      const c = createPageCanvas();
+      const ctx = c.getContext('2d')!;
+      drawPageChrome(ctx, p, totalPages);
+      const offset = p * maxRows;
+
+      for (let r = 0; r < maxRows; r++) {
+        const y = startY + r * step;
+
+        [0, 1, 2, 3].forEach((idx) => {
+          const ly = y + idx * (rowH / 3);
+          ctx.save();
+          ctx.strokeStyle = idx === 2 ? palette.accent : palette.line;
+          ctx.lineWidth = idx === 2 ? 2 : 1.4;
+          if (idx !== 2 && idx !== 0 && idx !== 3) {
+            ctx.setLineDash([6, 4]);
+          }
+          ctx.beginPath();
+          ctx.moveTo(marginX, ly);
+          ctx.lineTo(marginX + lineW, ly);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        const word = lines[offset + r];
+        if (!word || traceMode === 'blank') continue;
+
+        const baseLineY = y + (rowH * 2) / 3;
         ctx.save();
-        ctx.strokeStyle = idx === 2 ? palette.accent : palette.line;
-        ctx.lineWidth = idx === 2 ? 2 : 1.4;
-        if (idx !== 2 && idx !== 0 && idx !== 3) {
-          ctx.setLineDash([6, 4]);
+        ctx.font = 'italic 58px Georgia, "Times New Roman", serif';
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
+
+        const wordWidth = ctx.measureText(word).width;
+        const gap = 46;
+        let cursorX = marginX + 18;
+        let count = 0;
+
+        while (cursorX + wordWidth < marginX + lineW - 18) {
+          let alpha = 0;
+          if (count === 0) alpha = 0.9;
+          else if (traceMode === 'all') alpha = 0.24;
+          else if (traceMode === 'half' && count <= 2) alpha = 0.24;
+
+          if (alpha > 0) {
+            ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
+            ctx.fillText(word, cursorX, baseLineY - 2);
+          }
+          cursorX += wordWidth + gap;
+          count++;
+          if (traceMode === 'first' && count >= 1) break;
         }
-        ctx.beginPath();
-        ctx.moveTo(marginX, ly);
-        ctx.lineTo(marginX + lineW, ly);
-        ctx.stroke();
         ctx.restore();
-      });
-
-      const word = lines[r];
-      if (!word || traceMode === 'blank') continue;
-
-      const baseLineY = y + (rowH * 2) / 3;
-      ctx.save();
-      ctx.font = 'italic 58px Georgia, "Times New Roman", serif';
-      ctx.textBaseline = 'alphabetic';
-      ctx.textAlign = 'left';
-
-      const wordWidth = ctx.measureText(word).width;
-      const gap = 46;
-      let cursorX = marginX + 18;
-      let count = 0;
-
-      while (cursorX + wordWidth < marginX + lineW - 18) {
-        let alpha = 0;
-        if (count === 0) alpha = 0.9;
-        else if (traceMode === 'all') alpha = 0.24;
-        else if (traceMode === 'half' && count <= 2) alpha = 0.24;
-
-        if (alpha > 0) {
-          ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
-          ctx.fillText(word, cursorX, baseLineY - 2);
-        }
-        cursorX += wordWidth + gap;
-        count++;
-        if (traceMode === 'first' && count >= 1) break;
       }
-      ctx.restore();
     }
   };
 
-  const renderSheet = () => {
-    const W = canvas.width;
-    const H = canvas.height;
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = '#0F172A';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = 'bold 42px "Noto Serif SC", "Songti SC", serif';
-    ctx.fillText(titleInput.value.trim() || '练字帖', W / 2, 92);
-
-    ctx.fillStyle = '#64748B';
-    ctx.font = '24px "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('班级：___________   姓名：___________', 88, 142);
-    ctx.textAlign = 'right';
-    ctx.fillText('日期：____月____日', W - 88, 142);
-
+  const renderAllPages = () => {
+    pagesContainer.innerHTML = '';
     if (cbMode === 'hanzi') {
-      drawHanziSheet();
+      renderHanziPages();
     } else {
-      drawEnglishSheet();
+      renderEnglishPages();
     }
-
-    ctx.fillStyle = '#94A3B8';
-    ctx.textAlign = 'center';
-    ctx.font = '20px "Microsoft YaHei", sans-serif';
-    ctx.fillText('青禾教研 · 在线字帖生成', W / 2, H - 36);
   };
 
   document.querySelectorAll<HTMLButtonElement>('.cb-mode-btn').forEach((btn) => {
@@ -473,7 +510,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
       englishPresets.classList.toggle('flex', !isHanzi);
 
       contentLabel.textContent = isHanzi
-        ? '输入汉字（自动识别多音字并排版）'
+        ? '输入汉字（超出单页将自动分页）'
         : '输入英文单词或句子（每行一个词/句）';
 
       if (isHanzi && /^[a-zA-Z\s\n]+$/.test(contentInput.value)) {
@@ -483,7 +520,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
         titleInput.value = '英语单词四线三格练习';
         contentInput.value = 'apple\nbanana\nclassroom\nteacher\nnotebook';
       }
-      renderSheet();
+      renderAllPages();
     });
   });
 
@@ -491,7 +528,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     chip.addEventListener('click', () => {
       titleInput.value = chip.dataset.presetTitle || titleInput.value;
       contentInput.value = chip.dataset.presetText || '';
-      renderSheet();
+      renderAllPages();
     });
   });
 
@@ -504,16 +541,23 @@ import ToolHeader from '../../components/ToolHeader.astro';
     gridTypeSelect,
     traceModeSelect,
     gridColorSelect,
-  ].forEach((el) => el.addEventListener('input', renderSheet));
+  ].forEach((el) => el.addEventListener('input', renderAllPages));
 
   printBtn.addEventListener('click', () => window.print());
 
-  downloadBtn.addEventListener('click', () => {
-    const link = document.createElement('a');
-    link.download = `${titleInput.value.trim() || '字帖'}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+  downloadBtn.addEventListener('click', async () => {
+    const pages = Array.from(pagesContainer.querySelectorAll<HTMLCanvasElement>('.copybook-page'));
+    const baseName = titleInput.value.trim() || '字帖';
+    for (let i = 0; i < pages.length; i++) {
+      const link = document.createElement('a');
+      link.download = pages.length > 1 ? `${baseName}_第${i + 1}页.png` : `${baseName}.png`;
+      link.href = pages[i].toDataURL('image/png');
+      link.click();
+      if (pages.length > 1) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
   });
 
-  renderSheet();
+  renderAllPages();
 </script>
