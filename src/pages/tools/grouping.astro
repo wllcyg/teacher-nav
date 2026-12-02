@@ -141,6 +141,10 @@ import ToolHeader from '../../components/ToolHeader.astro';
   };
 
   const renderClassSelect = () => {
+    if (classes.length === 0) {
+      classSelect.innerHTML = '<option value="">暂无班级</option>';
+      return;
+    }
     classSelect.innerHTML = classes
       .map(
         (c) =>
@@ -153,7 +157,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     const showLeader = leaderCheck.checked;
     if (currentGroups.length === 0) {
       groupsGrid.innerHTML =
-        '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/70 p-10 text-center text-sm text-slate-500">当前班级暂无名单，请先去「随机点名」粘贴名单</div>';
+        '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/70 p-10 text-center text-sm text-slate-500">暂无班级名单，请先「登录 / 同步」或前往「班级管理」创建班级</div>';
       return;
     }
 

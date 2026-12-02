@@ -61,7 +61,12 @@ export function saveAuth(token: string, user: AuthUser): void {
 export function clearAuth(): void {
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(AUTH_USER_KEY);
+  localStorage.removeItem('teacher_nav_classes_v1');
+  localStorage.removeItem('teacher_nav_active_class_v1');
+  localStorage.removeItem('teacher_nav_roster_v1');
+  localStorage.removeItem('teacher_nav_groups_cache_v1');
   window.dispatchEvent(new CustomEvent('teacher-auth-changed', { detail: { user: null } }));
+  window.dispatchEvent(new CustomEvent('teacher-classes-synced'));
 }
 
 export async function pullClassesFromCloud(): Promise<ClassRoster[] | null> {

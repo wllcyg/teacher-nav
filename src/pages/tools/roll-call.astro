@@ -258,8 +258,8 @@ import ToolHeader from '../../components/ToolHeader.astro';
   const cancelRosterBtn = document.getElementById('cancelRosterBtn') as HTMLButtonElement;
   const saveRosterBtn = document.getElementById('saveRosterBtn') as HTMLButtonElement;
 
-  const getCurrentClass = () =>
-    classes.find((c) => c.id === activeClassId) || classes[0];
+  const getCurrentClass = (): ClassRoster | null =>
+    classes.find((c) => c.id === activeClassId) || classes[0] || null;
 
   const getNumberSource = () => {
     const max = Math.max(2, Math.min(200, Number(maxNumberInput.value) || 45));
@@ -271,14 +271,16 @@ import ToolHeader from '../../components/ToolHeader.astro';
   };
 
   const getAllItems = () =>
-    mode === 'name' ? getCurrentClass().students : getNumberSource();
+    mode === 'name' ? (getCurrentClass()?.students || []) : getNumberSource();
 
   const getPool = () =>
-    mode === 'name' ? getCurrentClass().remaining : numberPool;
+    mode === 'name' ? (getCurrentClass()?.remaining || []) : numberPool;
 
   const setPool = (next: string[]) => {
     if (mode === 'name') {
-      getCurrentClass().remaining = next;
+      const curr = getCurrentClass();
+      if (!curr) return;
+      curr.remaining = next;
       persistClasses(classes, activeClassId);
     } else {
       numberPool = next;
@@ -286,6 +288,12 @@ import ToolHeader from '../../components/ToolHeader.astro';
   };
 
   const renderClassSelect = () => {
+    if (classes.length === 0) {
+      classSelect.innerHTML = '<option value="">暂无班级</option>';
+      deleteClassBtn.disabled = true;
+      deleteClassBtn.classList.add('opacity-40');
+      return;
+    }
     classSelect.innerHTML = classes
       .map(
         (c) =>
@@ -345,7 +353,11 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
     cloudStage.innerHTML = '';
     cloudNodes = [];
-    if (total === 0) return;
+    if (total === 0) {
+      cloudStage.innerHTML =
+        '<div class="text-center space-y-2 px-4"><p class="text-sm font-medium text-slate-600">暂无班级名单</p><p class="text-xs text-slate-400">可点击右上角「登录 / 同步」，或点击下方「粘贴/编辑名单」/ 切换「纯学号模式」</p></div>';
+      return;
+    }
 
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     items.forEach((name, idx) => {
@@ -609,8 +621,8 @@ import ToolHeader from '../../components/ToolHeader.astro';
 
   toggleRosterBtn.addEventListener('click', () => {
     const curr = getCurrentClass();
-    classNameInput.value = curr.name;
-    rosterInput.value = curr.students.join('\n');
+    classNameInput.value = curr ? curr.name : '临时班级';
+    rosterInput.value = curr ? curr.students.join('\n') : '';
     syncParsedCount();
     rosterPanel.classList.toggle('hidden');
   });
@@ -624,10 +636,21 @@ import ToolHeader from '../../components/ToolHeader.astro';
   saveRosterBtn.addEventListener('click', () => {
     const parsed = parseRosterText(rosterInput.value);
     if (parsed.length === 0) return;
-    const curr = getCurrentClass();
-    curr.name = classNameInput.value.trim() || curr.name;
-    curr.students = parsed;
-    curr.remaining = [...parsed];
+    let curr = getCurrentClass();
+    if (!curr) {
+      curr = {
+        id: `cls-${Date.now()}`,
+        name: classNameInput.value.trim() || '临时班级',
+        students: parsed,
+        remaining: [...parsed],
+      };
+      classes.push(curr);
+      activeClassId = curr.id;
+    } else {
+      curr.name = classNameInput.value.trim() || curr.name;
+      curr.students = parsed;
+      curr.remaining = [...parsed];
+    }
     persistClasses(classes, activeClassId);
     renderClassSelect();
     updateRemaining();

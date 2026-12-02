@@ -110,30 +110,11 @@ export function loadClasses(): ClassRoster[] {
     const raw = localStorage.getItem(CLASSES_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
-    const legacy = localStorage.getItem(ROSTER_KEY);
-    const students = legacy ? JSON.parse(legacy) : [...DEFAULT_ROSTER];
-    const valid = Array.isArray(students) && students.length > 0 ? students : [...DEFAULT_ROSTER];
-    return [
-      {
-        id: 'default-class',
-        name: '示例班级',
-        students: valid,
-        studentDetails: valid.map((name: string) => ({ name, studentNo: '', note: '' })),
-        remaining: [...valid],
-      },
-    ];
+    return [];
   } catch {
-    return [
-      {
-        id: 'default-class',
-        name: '示例班级',
-        students: [...DEFAULT_ROSTER],
-        studentDetails: DEFAULT_ROSTER.map((name) => ({ name, studentNo: '', note: '' })),
-        remaining: [...DEFAULT_ROSTER],
-      },
-    ];
+    return [];
   }
 }
 
@@ -143,18 +124,20 @@ export function saveClasses(classes: ClassRoster[], activeId: string): void {
   const current = classes.find((c) => c.id === activeId) || classes[0];
   if (current) {
     localStorage.setItem(ROSTER_KEY, JSON.stringify(current.students));
+  } else {
+    localStorage.removeItem(ROSTER_KEY);
   }
 }
 
 export function getActiveClassId(classes: ClassRoster[]): string {
   const saved = localStorage.getItem(ACTIVE_CLASS_KEY);
   if (saved && classes.some((c) => c.id === saved)) return saved;
-  return classes[0]?.id || 'default-class';
+  return classes[0]?.id || '';
 }
 
 export function loadRoster(): string[] {
   const classes = loadClasses();
   const activeId = getActiveClassId(classes);
   const current = classes.find((c) => c.id === activeId) || classes[0];
-  return current?.students?.length ? [...current.students] : [...DEFAULT_ROSTER];
+  return current?.students?.length ? [...current.students] : [];
 }

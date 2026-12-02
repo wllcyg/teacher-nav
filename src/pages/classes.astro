@@ -208,8 +208,8 @@ import AccountButton from '../components/AccountButton.astro';
   const newStuName = document.getElementById('newStuName') as HTMLInputElement;
   const studentListEl = document.getElementById('studentList')!;
 
-  const getCurrentClass = () =>
-    classes.find((c) => c.id === activeClassId) || classes[0];
+  const getCurrentClass = (): ClassRoster | null =>
+    classes.find((c) => c.id === activeClassId) || classes[0] || null;
 
   const persistAll = () => {
     saveClasses(classes, activeClassId);
@@ -218,6 +218,20 @@ import AccountButton from '../components/AccountButton.astro';
 
   const renderAll = () => {
     const curr = getCurrentClass();
+    if (!curr) {
+      classListEl.innerHTML =
+        '<div class="py-6 text-center text-xs text-slate-400">暂无班级，请登录同步或点击「+ 新建班级」</div>';
+      activeClassNameInput.value = '';
+      activeClassNameInput.disabled = true;
+      studentCountBadge.textContent = '0 名学生';
+      deleteClassBtn.disabled = true;
+      deleteClassBtn.classList.add('opacity-40');
+      studentListEl.innerHTML =
+        '<div class="py-10 text-center text-xs text-slate-400">请先在左侧新建班级，或点击右上角「登录 / 同步」拉取云端班级</div>';
+      return;
+    }
+
+    activeClassNameInput.disabled = false;
     const details = getStudentDetails(curr);
 
     classListEl.innerHTML = classes
@@ -312,9 +326,10 @@ import AccountButton from '../components/AccountButton.astro';
   });
 
   saveClassNameBtn.addEventListener('click', () => {
+    const curr = getCurrentClass();
     const nextName = activeClassNameInput.value.trim();
-    if (!nextName) return;
-    getCurrentClass().name = nextName;
+    if (!curr || !nextName) return;
+    curr.name = nextName;
     persistAll();
     renderAll();
   });
@@ -341,7 +356,18 @@ import AccountButton from '../components/AccountButton.astro';
   const applyBatch = (replace: boolean) => {
     const parsed = parseImportContent(batchInput.value);
     if (parsed.length === 0) return;
-    const curr = getCurrentClass();
+    let curr = getCurrentClass();
+    if (!curr) {
+      curr = {
+        id: `cls-${Date.now()}`,
+        name: '新班级 1',
+        students: [],
+        studentDetails: [],
+        remaining: [],
+      };
+      classes.push(curr);
+      activeClassId = curr.id;
+    }
     const existing = replace ? [] : getStudentDetails(curr);
     const seen = new Set(existing.map((s) => s.name));
     const merged = [...existing];
@@ -364,8 +390,8 @@ import AccountButton from '../components/AccountButton.astro';
   addOneForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = newStuName.value.trim();
-    if (!name) return;
     const curr = getCurrentClass();
+    if (!name || !curr) return;
     const details = getStudentDetails(curr);
     if (!details.some((d) => d.name === name)) {
       details.push({ name, studentNo: newStuNo.value.trim(), note: '' });
@@ -381,6 +407,7 @@ import AccountButton from '../components/AccountButton.astro';
   studentListEl.addEventListener('change', (e) => {
     const target = e.target as HTMLInputElement;
     const curr = getCurrentClass();
+    if (!curr) return;
     const details = getStudentDetails(curr);
 
     if (target.dataset.editName !== undefined) {
@@ -406,8 +433,9 @@ import AccountButton from '../components/AccountButton.astro';
   studentListEl.addEventListener('click', (e) => {
     const delBtn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-del-stu]');
     if (!delBtn) return;
-    const idx = Number(delBtn.dataset.delStu);
     const curr = getCurrentClass();
+    if (!curr) return;
+    const idx = Number(delBtn.dataset.delStu);
     const details = getStudentDetails(curr).filter((_, i) => i !== idx);
     syncDetailsToStudents(curr, details);
     persistAll();
