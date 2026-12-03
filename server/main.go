@@ -151,6 +151,9 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", app.handleHealth)
+	mux.HandleFunc("POST /api/feedback", app.handleCreateFeedback)
+	mux.HandleFunc("GET /api/favorites", app.requireAuth(app.handleGetFavorites))
+	mux.HandleFunc("PUT /api/favorites", app.requireAuth(app.handlePutFavorites))
 	mux.HandleFunc("GET /api/auth/captcha", app.handleCaptcha)
 	mux.HandleFunc("POST /api/auth/register", app.handleRegister)
 	mux.HandleFunc("POST /api/auth/login", app.handleLogin)
@@ -234,6 +237,29 @@ func initDB(db *sql.DB) error {
 			FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE
 		);
 		CREATE INDEX IF NOT EXISTS idx_students_class_id ON students(class_id);
+
+		CREATE TABLE IF NOT EXISTS feedbacks (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER,
+			type TEXT NOT NULL,
+			target_name TEXT NOT NULL DEFAULT '',
+			target_url TEXT NOT NULL DEFAULT '',
+			content TEXT NOT NULL,
+			contact TEXT NOT NULL DEFAULT '',
+			page_url TEXT NOT NULL DEFAULT '',
+			ip TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+		);
+		CREATE INDEX IF NOT EXISTS idx_feedbacks_created_at ON feedbacks(created_at DESC);
+
+		CREATE TABLE IF NOT EXISTS user_favorites (
+			user_id INTEGER PRIMARY KEY,
+			site_ids TEXT NOT NULL DEFAULT '[]',
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+		);
 	`)
 	return err
 }
@@ -790,4 +816,135 @@ func (a *App) handleDeleteStudent(w http.ResponseWriter, r *http.Request, userID
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func truncateRunes(s string, maxLen int) string {
+	runes := []rune(strings.TrimSpace(s))
+	if len(runes) <= maxLen {
+		return string(runes)
+	}
+	return string(runes[:maxLen])
+}
+
+func (a *App) handleCreateFeedback(w http.ResponseWriter, r *http.Request) {
+	ip := clientIP(r)
+	if !a.limiter.allowIP(ip+":feedback", 5, time.Minute) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "提交过于频繁，请 1 分钟后再试"})
+		return
+	}
+
+	var body struct {
+		Type       string `json:"type"`
+		TargetName string `json:"targetName"`
+		TargetUrl  string `json:"targetUrl"`
+		Content    string `json:"content"`
+		Contact    string `json:"contact"`
+		PageUrl    string `json:"pageUrl"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+
+	content := strings.TrimSpace(body.Content)
+	if content == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请填写详细说明"})
+		return
+	}
+	if len([]rune(content)) > 800 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "详细说明不能超过 800 字"})
+		return
+	}
+
+	fbType := strings.TrimSpace(body.Type)
+	switch fbType {
+	case "broken-link", "recommend", "tool-bug", "other":
+	default:
+		fbType = "other"
+	}
+
+	var userID sql.NullInt64
+	if uid, _, err := a.parseAuth(r); err == nil && uid > 0 {
+		userID = sql.NullInt64{Int64: uid, Valid: true}
+	}
+
+	res, err := a.db.Exec(
+		`INSERT INTO feedbacks (user_id, type, target_name, target_url, content, contact, page_url, ip)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		userID,
+		fbType,
+		truncateRunes(body.TargetName, 80),
+		truncateRunes(body.TargetUrl, 200),
+		content,
+		truncateRunes(body.Contact, 80),
+		truncateRunes(body.PageUrl, 200),
+		ip,
+	)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存反馈失败"})
+		return
+	}
+
+	id, _ := res.LastInsertId()
+	writeJSON(w, http.StatusCreated, map[string]any{"ok": true, "id": id})
+}
+
+func (a *App) handleGetFavorites(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	var raw string
+	err := a.db.QueryRow(`SELECT site_ids FROM user_favorites WHERE user_id = ?`, userID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeJSON(w, http.StatusOK, map[string]any{"hasCloudData": false, "siteIds": []string{}})
+		return
+	}
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "读取常用列表失败"})
+		return
+	}
+
+	var ids []string
+	if err := json.Unmarshal([]byte(raw), &ids); err != nil {
+		ids = []string{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hasCloudData": true, "siteIds": ids})
+}
+
+func (a *App) handlePutFavorites(w http.ResponseWriter, r *http.Request, userID int64, _ string) {
+	var body struct {
+		SiteIDs []string `json:"siteIds"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+
+	seen := make(map[string]struct{})
+	cleaned := make([]string, 0, len(body.SiteIDs))
+	for _, id := range body.SiteIDs {
+		id = strings.TrimSpace(id)
+		if id == "" || len(id) > 64 {
+			continue
+		}
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		seen[id] = struct{}{}
+		cleaned = append(cleaned, id)
+		if len(cleaned) >= 50 {
+			break
+		}
+	}
+
+	encoded, _ := json.Marshal(cleaned)
+	_, err := a.db.Exec(
+		`INSERT INTO user_favorites (user_id, site_ids, updated_at)
+		 VALUES (?, ?, CURRENT_TIMESTAMP)
+		 ON CONFLICT(user_id) DO UPDATE SET site_ids = excluded.site_ids, updated_at = CURRENT_TIMESTAMP`,
+		userID,
+		string(encoded),
+	)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存常用列表失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "siteIds": cleaned})
 }

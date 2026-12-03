@@ -116,3 +116,49 @@ export async function pushClassesToCloud(classes: ClassRoster[]): Promise<ClassR
     return null;
   }
 }
+
+export async function pullFavoritesFromCloud(): Promise<{ hasCloudData: boolean; siteIds: string[] } | null> {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/favorites`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.status === 401) {
+      clearAuth();
+      return null;
+    }
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      hasCloudData: Boolean(data.hasCloudData),
+      siteIds: Array.isArray(data.siteIds) ? data.siteIds : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function pushFavoritesToCloud(siteIds: string[]): Promise<string[] | null> {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/favorites`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ siteIds }),
+    });
+    if (res.status === 401) {
+      clearAuth();
+      return null;
+    }
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data.siteIds) ? data.siteIds : null;
+  } catch {
+    return null;
+  }
+}

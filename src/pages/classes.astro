@@ -1,4 +1,4 @@
----
+﻿---
 import Layout from '../layouts/Layout.astro';
 import AccountButton from '../components/AccountButton.astro';
 ---
@@ -6,33 +6,33 @@ import AccountButton from '../components/AccountButton.astro';
 <Layout
   title="班级与学生管理 · 青禾教研"
   description="集中管理多个班级花名册，支持 CSV/TXT 文件导入、按格式批量粘贴与单个学生姓名、学号行内编辑。"
-  bodyClass="cootab-bg-dawn text-slate-900"
+  bodyClass="qinghe-bg text-slate-900"
 >
-  <header class="w-full border-b border-white/60 bg-white/60 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+  <header class="sticky top-0 z-30 w-full border-b border-emerald-950/5 bg-white/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
       <div class="flex items-center gap-3">
         <a
           href="/"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900"
+          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/90 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="m15 18-6-6 6-6" />
           </svg>
-          <span>返回桌面</span>
+          <span>返回首页</span>
         </a>
-        <h1 class="text-sm sm:text-base font-semibold text-slate-900">班级花名册管理</h1>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900">班级花名册管理</h1>
       </div>
 
       <div class="flex items-center gap-2">
         <a
           href="/tools/roll-call"
-          class="rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white"
+          class="rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:text-emerald-700"
         >
           去点名
         </a>
         <a
           href="/tools/grouping"
-          class="rounded-xl border border-white/80 bg-white/75 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white"
+          class="rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:text-emerald-700"
         >
           去分组
         </a>
@@ -45,13 +45,13 @@ import AccountButton from '../components/AccountButton.astro';
     <div class="grid grid-cols-12 gap-5">
       <!-- 左侧：班级列表 -->
       <aside class="col-span-12 lg:col-span-4 space-y-4">
-        <div class="glass-surface rounded-3xl p-5">
+        <div class="rounded-3xl border border-emerald-950/5 bg-white/95 p-5 shadow-xs">
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-semibold text-slate-900">我的班级</h2>
+            <h2 class="text-sm font-bold text-slate-900">我的班级</h2>
             <button
               id="addClassBtn"
               type="button"
-              class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 cursor-pointer"
+              class="rounded-full bg-gradient-to-r from-emerald-500 to-green-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs shadow-emerald-600/20 hover:from-emerald-600 hover:to-green-700 cursor-pointer"
             >
               + 新建班级
             </button>
@@ -64,14 +64,14 @@ import AccountButton from '../components/AccountButton.astro';
       <!-- 右侧：当前班级学生管理 -->
       <section class="col-span-12 lg:col-span-8 space-y-5">
         <!-- 班级标题栏与批量导入区 -->
-        <div class="glass-surface rounded-3xl p-5 sm:p-6">
+        <div class="rounded-3xl border border-emerald-950/5 bg-white/95 p-5 sm:p-6 shadow-xs">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/5 pb-4">
             <div class="flex items-center gap-2">
               <input
                 id="activeClassNameInput"
                 type="text"
                 maxlength="30"
-                class="rounded-xl border border-slate-200 bg-white/85 px-3 py-1.5 text-base font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                class="rounded-xl border border-slate-200 bg-white/85 px-3 py-1.5 text-base font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
               />
               <button
                 id="saveClassNameBtn"
@@ -116,7 +116,7 @@ import AccountButton from '../components/AccountButton.astro';
               id="batchInput"
               rows="3"
               placeholder="示例：张三, 李四, 王五（或每行一个姓名，也支持“张三, 01”带学号格式）"
-              class="w-full rounded-2xl border border-slate-200 bg-white/80 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              class="w-full rounded-2xl border border-slate-200 bg-white/80 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
             ></textarea>
 
             <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -132,7 +132,7 @@ import AccountButton from '../components/AccountButton.astro';
                 <button
                   id="replaceImportBtn"
                   type="button"
-                  class="rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 cursor-pointer"
+                  class="rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs shadow-emerald-600/20 hover:from-emerald-600 hover:to-green-700 cursor-pointer"
                 >
                   覆盖当前班名单
                 </button>
@@ -142,7 +142,7 @@ import AccountButton from '../components/AccountButton.astro';
         </div>
 
         <!-- 单个新增 + 学生明细列表（可行内编辑） -->
-        <div class="glass-surface rounded-3xl p-5 sm:p-6">
+        <div class="rounded-3xl border border-emerald-950/5 bg-white/95 p-5 sm:p-6 shadow-xs">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h3 class="text-sm font-semibold text-slate-900">学生名单明细（点击姓名或学号可直接修改）</h3>
             <form id="addOneForm" class="flex items-center gap-1.5">
@@ -151,7 +151,7 @@ import AccountButton from '../components/AccountButton.astro';
                 type="text"
                 maxlength="16"
                 placeholder="学号(可选)"
-                class="w-24 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                class="w-24 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
               />
               <input
                 id="newStuName"
@@ -159,7 +159,7 @@ import AccountButton from '../components/AccountButton.astro';
                 required
                 maxlength="20"
                 placeholder="输入姓名添加"
-                class="w-32 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                class="w-32 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
               />
               <button
                 type="submit"
@@ -242,12 +242,12 @@ import AccountButton from '../components/AccountButton.astro';
           data-select-class="${c.id}"
           class="w-full flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-sm transition-all cursor-pointer ${
             c.id === activeClassId
-              ? 'bg-slate-900 text-white shadow-sm font-semibold'
-              : 'bg-white/70 text-slate-700 hover:bg-white'
+              ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 font-semibold'
+              : 'border border-slate-200/70 bg-slate-50/70 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40'
           }"
         >
           <span class="truncate">${c.name}</span>
-          <span class="text-xs ${c.id === activeClassId ? 'text-slate-300' : 'text-slate-400'}">${c.students.length}人</span>
+          <span class="text-xs ${c.id === activeClassId ? 'text-emerald-100' : 'text-slate-400'}">${c.students.length}人</span>
         </button>
       `
       )
@@ -274,13 +274,13 @@ import AccountButton from '../components/AccountButton.astro';
             value="${stu.studentNo || ''}"
             placeholder="学号"
             data-edit-no="${idx}"
-            class="w-20 rounded-lg border border-transparent bg-white/60 px-2 py-1 text-xs text-slate-600 focus:border-indigo-400 focus:bg-white focus:outline-none"
+            class="w-20 rounded-lg border border-transparent bg-white/60 px-2 py-1 text-xs text-slate-600 focus:border-emerald-400 focus:bg-white focus:outline-none"
           />
           <input
             type="text"
             value="${stu.name}"
             data-edit-name="${idx}"
-            class="min-w-0 flex-1 rounded-lg border border-transparent bg-white/60 px-2.5 py-1 text-sm font-medium text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
+            class="min-w-0 flex-1 rounded-lg border border-transparent bg-white/60 px-2.5 py-1 text-sm font-medium text-slate-800 focus:border-emerald-400 focus:bg-white focus:outline-none"
           />
           <button
             type="button"

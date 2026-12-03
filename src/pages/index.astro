@@ -1,387 +1,551 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import AccountButton from '../components/AccountButton.astro';
-import { CATEGORIES, SEARCH_ENGINES, SITES, type BadgeTone } from '../data/sites';
+import { CATEGORIES, SEARCH_ENGINES, SITES, type BadgeTone, type CategoryId } from '../data/sites';
+import {
+  Activity,
+  ArrowRight,
+  Award,
+  BookOpen,
+  Bot,
+  ChevronRight,
+  ClipboardCheck,
+  Code2,
+  Compass,
+  ExternalLink,
+  FileSpreadsheet,
+  GraduationCap,
+  Home,
+  Inbox,
+  Languages,
+  LayoutGrid,
+  Library,
+  MessageSquarePlus,
+  Plus,
+  Presentation,
+  Printer,
+  Search,
+  Sparkles,
+  Star,
+  Timer,
+  TrendingUp,
+  Users,
+} from 'lucide-astro';
 
 const badgeClassMap: Record<BadgeTone, string> = {
-  emerald: 'bg-emerald-500/10 text-emerald-800 border-emerald-500/20',
-  indigo: 'bg-indigo-500/10 text-indigo-800 border-indigo-500/20',
-  amber: 'bg-amber-500/10 text-amber-800 border-amber-500/20',
-  sky: 'bg-sky-500/10 text-sky-800 border-sky-500/20',
+  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+  indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+  amber: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  sky: 'bg-sky-50 text-sky-700 border-sky-200/80',
+};
+
+const categoryIconBoxMap: Record<CategoryId, string> = {
+  official: 'from-emerald-100 to-green-50 text-emerald-600 border-emerald-200/70',
+  prep: 'from-sky-100 to-blue-50 text-sky-600 border-sky-200/70',
+  english: 'from-teal-100 to-emerald-50 text-teal-600 border-teal-200/70',
+  material: 'from-orange-100 to-amber-50 text-orange-600 border-orange-200/70',
+  exam: 'from-green-100 to-lime-50 text-green-600 border-green-200/70',
+  classroom: 'from-indigo-100 to-sky-50 text-indigo-600 border-indigo-200/70',
+  ai: 'from-violet-100 to-purple-50 text-violet-600 border-violet-200/70',
+  growth: 'from-cyan-100 to-sky-50 text-cyan-600 border-cyan-200/70',
 };
 
 const tools = [
   {
-    title: '课堂随机点名',
-    desc: '花名册本地保存 · 不重复抽取 · 教室大屏字号',
+    title: '随机点名',
     href: '/tools/roll-call',
-    tag: '投屏常用',
-    iconBg: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
+    boxClass: 'from-sky-100 via-sky-50 to-white text-sky-600 border-sky-200/70',
+    icon: 'users',
   },
   {
     title: '课堂倒计时',
-    desc: '1/3/5/10分钟一键开启 · 结束柔和提示音',
     href: '/tools/timer',
-    tag: '讨论小测',
-    iconBg: 'bg-indigo-500/15 text-indigo-700 border-indigo-500/20',
+    boxClass: 'from-amber-100 via-orange-50 to-white text-orange-500 border-orange-200/70',
+    icon: 'timer',
   },
   {
-    title: '一键随机分组',
-    desc: '共用班级名单 · 秒分小组 · 一键复制结果',
+    title: '随机分组',
     href: '/tools/grouping',
-    tag: '小组合作',
-    iconBg: 'bg-sky-500/15 text-sky-700 border-sky-500/20',
+    boxClass: 'from-emerald-100 via-green-50 to-white text-emerald-600 border-emerald-200/70',
+    icon: 'grid',
   },
   {
     title: '批量电子奖状',
-    desc: '粘贴名单秒出图 · 环形签章 · 批量导出 PNG',
     href: '/tools/certificate',
-    tag: '无需登录',
-    iconBg: 'bg-amber-500/15 text-amber-700 border-amber-500/20',
+    boxClass: 'from-violet-100 via-purple-50 to-white text-violet-600 border-violet-200/70',
+    icon: 'award',
   },
   {
     title: '早读安静监测',
-    desc: '实时声浪可视化 · 攒小红花 · 纯本地不录音',
     href: '/tools/noise-monitor',
-    tag: '早读自习',
-    iconBg: 'bg-rose-500/15 text-rose-700 border-rose-500/20',
+    boxClass: 'from-teal-100 via-emerald-50 to-white text-teal-600 border-teal-200/70',
+    icon: 'activity',
   },
   {
     title: 'A4 练习单',
-    desc: '田字格 / 四线三格 / 数学口算 · 打印与导出',
     href: '/tools/copybook',
-    tag: '无需登录',
-    iconBg: 'bg-teal-500/15 text-teal-700 border-teal-500/20',
+    boxClass: 'from-blue-100 via-sky-50 to-white text-blue-600 border-blue-200/70',
+    icon: 'printer',
   },
   {
     title: '教学白板',
-    desc: '黑板绿/白板切换 · 自由画笔与图形批注',
     href: '/tools/whiteboard',
-    tag: '大屏板书',
-    iconBg: 'bg-indigo-500/15 text-indigo-700 border-indigo-500/20',
+    boxClass: 'from-orange-100 via-amber-50 to-white text-amber-600 border-amber-200/70',
+    icon: 'board',
   },
   {
     title: '函数图像',
-    desc: '多函数同屏对比 · 滚轮缩放与透明导出',
     href: '/tools/function-plot',
-    tag: '数理作图',
-    iconBg: 'bg-violet-500/15 text-violet-700 border-violet-500/20',
+    boxClass: 'from-indigo-100 via-violet-50 to-white text-indigo-600 border-indigo-200/70',
+    icon: 'plot',
   },
 ];
 
-const wallpapers = [
-  { id: 'cootab-bg-dawn', label: '晨曦微光', dot: 'bg-indigo-400' },
-  { id: 'cootab-bg-sage', label: '青柠护眼', dot: 'bg-emerald-400' },
-  { id: 'cootab-bg-dusk', label: '落日柔紫', dot: 'bg-rose-400' },
-];
+const DEFAULT_FAVORITE_IDS = ['smartedu', 'zxxk', 'geogebra', 'phet', 'kimi', 'doubao'];
+const sitesForClient = SITES.map((s) => ({
+  id: s.id,
+  name: s.name,
+  url: s.url,
+  category: s.category,
+  badge: s.badge,
+}));
 ---
 
 <Layout>
-  <!-- 极简悬浮顶栏 -->
-  <header class="sticky top-0 z-30 border-b border-white/50 bg-white/45 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
-      <a href="/" class="flex items-center gap-2.5">
-        <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900/90 text-white shadow-sm">
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-          </svg>
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-30 border-b border-emerald-950/5 bg-white/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+      <!-- 品牌标识 -->
+      <a href="/" class="flex shrink-0 items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-sm shadow-emerald-600/20">
+          <BookOpen class="h-5 w-5" />
         </div>
-        <span class="text-sm sm:text-base font-semibold tracking-tight text-slate-900">青禾教研</span>
-        <span class="hidden sm:inline-flex items-center rounded-full bg-white/75 px-2 py-0.5 text-[11px] font-medium text-slate-600 border border-white/80">
-          教学导航
-        </span>
+        <div class="leading-tight">
+          <div class="text-base font-bold tracking-tight text-slate-900">青禾教研</div>
+          <div class="hidden sm:block text-[11px] text-slate-500">教师教学导航与课堂工具箱</div>
+        </div>
       </a>
 
-      <!-- 壁纸切换 + 快捷工具 -->
-      <div class="flex items-center gap-2">
-        <div class="hidden sm:flex items-center gap-1 rounded-full border border-white/70 bg-white/60 px-2 py-1 backdrop-blur-md">
-          {
-            wallpapers.map((wp) => (
-              <button
-                type="button"
-                data-wp={wp.id}
-                title={`切换壁纸：${wp.label}`}
-                class="wp-btn flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-all hover:bg-white cursor-pointer"
-              >
-                <span class={`h-2 w-2 rounded-full ${wp.dot}`}></span>
-                <span>{wp.label}</span>
-              </button>
-            ))
-          }
-        </div>
+      <!-- 主导航菜单 -->
+      <nav id="topNav" class="hidden md:flex items-center gap-1 text-sm font-medium">
+        <a
+          href="/"
+          data-nav-key="home"
+          class="top-nav-link inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 font-semibold text-emerald-700 transition-colors"
+        >
+          <Home class="h-4 w-4" />
+          <span>首页</span>
+        </a>
+        <a
+          href="#tools-bar"
+          data-nav-key="tools-bar"
+          class="top-nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <LayoutGrid class="h-4 w-4" />
+          <span>课堂工具</span>
+        </a>
+        <a
+          href="#nav-section"
+          data-nav-key="nav-section"
+          class="top-nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <Compass class="h-4 w-4" />
+          <span>教学资源</span>
+        </a>
         <a
           href="/classes"
-          class="rounded-xl border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-700 backdrop-blur-md transition-all hover:bg-white"
+          data-nav-key="classes"
+          class="top-nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
         >
-          班级管理
+          <GraduationCap class="h-4 w-4" />
+          <span>班级管理</span>
         </a>
         <a
-          href="/tools/roll-call"
-          class="rounded-xl border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-700 backdrop-blur-md transition-all hover:bg-white"
+          href="#favorites-panel"
+          data-nav-key="favorites-panel"
+          class="top-nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
         >
-          点名
+          <Star class="h-4 w-4" />
+          <span>我的常用</span>
         </a>
-        <a
-          href="/tools/timer"
-          class="rounded-xl bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-all hover:bg-slate-900"
+      </nav>
+
+      <!-- 右侧操作区 -->
+      <div class="flex items-center gap-2">
+        <button
+          id="headerFeedbackBtn"
+          type="button"
+          title="问题反馈"
+          aria-label="打开问题反馈"
+          class="hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600 cursor-pointer"
         >
-          计时
+          <MessageSquarePlus class="h-4 w-4" />
+        </button>
+        <a
+          href="/classes"
+          class="md:hidden rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          班级
         </a>
         <AccountButton />
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9 space-y-7">
-    <!-- 磨砂搜索区 -->
-    <section class="mx-auto max-w-2xl text-center">
-      <div class="mb-2.5 flex flex-wrap items-center justify-center gap-1.5" id="engineTabs">
-        {
-          SEARCH_ENGINES.map((engine, idx) => (
-            <button
-              type="button"
-              data-engine-id={engine.id}
-              data-placeholder={engine.placeholder}
-              class:list={[
-                'engine-tab rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer',
-                idx === 0
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-white/60 text-slate-700 border border-white/75 backdrop-blur-md hover:bg-white/90',
-              ]}
-            >
-              {engine.label}
-            </button>
-          ))
-        }
-      </div>
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 space-y-5">
+    <!-- Hero 插画聚合搜索区 -->
+    <section
+      class="relative overflow-hidden rounded-3xl border border-emerald-950/5 bg-white shadow-sm"
+    >
+      <div
+        class="absolute inset-0 bg-cover bg-right bg-no-repeat opacity-95"
+        style="background-image: url('/images/hero-banner.jpg');"
+      ></div>
+      <div
+        class="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 to-white/10 lg:from-white/90 lg:via-white/75 lg:to-transparent"
+      ></div>
 
-      <form id="searchForm" class="relative">
-        <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-slate-500">
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+      <div class="relative z-10 px-6 py-8 sm:px-10 sm:py-10 lg:max-w-3xl">
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          让备课更高效，
+          <span class="bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
+            让课堂更精彩
+          </span>
+        </h1>
+        <p class="mt-2.5 text-xs sm:text-sm font-medium text-slate-600">
+          汇聚优质教育资源 · 提供实用课堂工具 · 助力教师减负增效
+        </p>
+
+        <!-- 搜索框 -->
+        <form id="searchForm" class="mt-5 flex items-center rounded-2xl border border-emerald-950/10 bg-white p-1.5 shadow-lg shadow-emerald-950/5">
+          <div class="flex shrink-0 items-center pl-3 text-slate-400">
+            <Search class="h-4 w-4 sm:h-5 sm:w-5" />
+          </div>
+          <input
+            id="searchInput"
+            type="search"
+            autocomplete="off"
+            placeholder={SEARCH_ENGINES[0].placeholder}
+            class="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all hover:from-emerald-600 hover:to-green-700 active:scale-[0.98] cursor-pointer"
+          >
+            <Sparkles class="h-4 w-4" />
+            <span>立即搜索</span>
+          </button>
+        </form>
+
+        <!-- 搜索引擎切换 -->
+        <div class="mt-3.5 flex flex-wrap items-center gap-2" id="engineTabs">
+          <span class="text-xs font-medium text-slate-500">搜索引擎：</span>
+          {
+            SEARCH_ENGINES.map((engine, idx) => (
+              <button
+                type="button"
+                data-engine-id={engine.id}
+                data-placeholder={engine.placeholder}
+                class:list={[
+                  'engine-tab rounded-full px-3 py-1 text-xs font-medium transition-all cursor-pointer',
+                  idx === 0
+                    ? 'border border-emerald-500 bg-emerald-50 text-emerald-700 shadow-2xs'
+                    : 'border border-slate-200/80 bg-white/85 text-slate-600 hover:border-emerald-300 hover:text-slate-900',
+                ]}
+              >
+                {engine.label}
+              </button>
+            ))
+          }
         </div>
-        <input
-          id="searchInput"
-          type="search"
-          autocomplete="off"
-          placeholder={SEARCH_ENGINES[0].placeholder}
-          class="glass-surface w-full rounded-2xl py-3.5 pl-11 pr-24 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:bg-white/90 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
-        />
-        <button
-          type="submit"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl bg-slate-900/90 px-4 py-2 text-xs sm:text-sm font-medium text-white shadow-sm transition-all hover:bg-slate-900 active:scale-[0.98] cursor-pointer"
-        >
-          搜索
-        </button>
-      </form>
+      </div>
     </section>
 
-    <!-- 磨砂微工具 Dock -->
-    <section class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-      {
-        tools.map((tool, index) => (
-          <a
-            href={tool.href}
-            class="glass-card group flex items-center gap-3.5 rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5"
-          >
-            <div class={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${tool.iconBg}`}>
-              {index === 0 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              )}
-              {index === 1 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <circle cx="12" cy="13" r="8" />
-                  <path d="M12 9v4l2 2" />
-                  <path d="M5 3 2 6" />
-                  <path d="m22 6-3-3" />
-                </svg>
-              )}
-              {index === 2 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect width="7" height="7" x="3" y="3" rx="1" />
-                  <rect width="7" height="7" x="14" y="3" rx="1" />
-                  <rect width="7" height="7" x="14" y="14" rx="1" />
-                  <rect width="7" height="7" x="3" y="14" rx="1" />
-                </svg>
-              )}
-              {index === 3 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <circle cx="12" cy="8" r="6" />
-                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
-                </svg>
-              )}
-              {index === 4 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" x2="12" y1="19" y2="22" />
-                </svg>
-              )}
-              {index === 5 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                </svg>
-              )}
-              {index === 6 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect width="18" height="12" x="3" y="4" rx="2" />
-                  <path d="M2 20h20" />
-                  <path d="m7 12 3-3 3 3 4-4" />
-                </svg>
-              )}
-              {index === 7 && (
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <path d="M3 3v18h18" />
-                  <path d="M7 15c2-6 4-8 6-2s4 4 6-6" />
-                </svg>
-              )}
-            </div>
+    <!-- 课堂工具快捷条 -->
+    <section
+      id="tools-bar"
+      class="scroll-mt-20 rounded-3xl border border-emerald-950/5 bg-white/95 p-4 sm:px-6 sm:py-5 shadow-xs"
+    >
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
+        <div class="flex shrink-0 items-center gap-3 lg:w-44">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-sm shadow-emerald-500/20">
+            <LayoutGrid class="h-5 w-5" />
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">课堂工具</h2>
+            <a href="/tools/roll-call" class="inline-flex items-center gap-0.5 text-[11px] text-slate-500 hover:text-emerald-600">
+              <span>实用工具 · 即开即用</span>
+              <ChevronRight class="h-3 w-3" />
+            </a>
+          </div>
+        </div>
 
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">
+        <div class="grid flex-1 grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-8">
+          {
+            tools.map((tool) => (
+              <a
+                href={tool.href}
+                class="group flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition-all hover:bg-emerald-50/50"
+              >
+                <div class={`flex h-12 w-12 items-center justify-center rounded-2xl border bg-gradient-to-br shadow-2xs transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:shadow-sm ${tool.boxClass}`}>
+                  {tool.icon === 'users' && <Users class="h-5 w-5" />}
+                  {tool.icon === 'timer' && <Timer class="h-5 w-5" />}
+                  {tool.icon === 'grid' && <LayoutGrid class="h-5 w-5" />}
+                  {tool.icon === 'award' && <Award class="h-5 w-5" />}
+                  {tool.icon === 'activity' && <Activity class="h-5 w-5" />}
+                  {tool.icon === 'printer' && <Printer class="h-5 w-5" />}
+                  {tool.icon === 'board' && <Presentation class="h-5 w-5" />}
+                  {tool.icon === 'plot' && <TrendingUp class="h-5 w-5" />}
+                </div>
+                <span class="text-[11px] sm:text-xs font-medium text-slate-700 group-hover:text-emerald-700 line-clamp-1">
                   {tool.title}
-                </h2>
-                <span class="rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                  {tool.tag}
+                </span>
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 主体双栏区域：左 精选教学导航 + 右 我的常用 -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+      <!-- 左侧：精选教学导航 -->
+      <section
+        id="nav-section"
+        class="scroll-mt-20 rounded-3xl border border-emerald-950/5 bg-white/95 p-5 sm:p-6 shadow-xs lg:col-span-9"
+      >
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-2xs">
+              <Compass class="h-4 w-4" />
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">精选教学导航</h2>
+                <span class="hidden sm:inline-block text-xs text-slate-500">
+                  精选 {SITES.length} 个优质教育网站，覆盖备课、教学、试题与教研
                 </span>
               </div>
-              <p class="mt-0.5 truncate text-xs text-slate-600">{tool.desc}</p>
             </div>
-          </a>
-        ))
-      }
-    </section>
+          </div>
 
-    <!-- 磨砂教学导航网格 -->
-    <section class="glass-surface rounded-3xl p-5 sm:p-6">
-      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900">精选教学导航</h2>
-          <p class="text-xs text-slate-600">按教学场景分类，点亮星标即可置顶</p>
+          <!-- 站内快速过滤 -->
+          <div class="relative w-full sm:w-56">
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              id="localFilterInput"
+              type="search"
+              placeholder="站内筛选网站..."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+            />
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
+        <!-- 分类胶囊栏 -->
+        <div class="mt-4 flex flex-wrap items-center gap-1.5" id="categoryTabs">
           <button
             type="button"
             data-cat="all"
-            class="cat-tab rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-all cursor-pointer"
+            class="cat-tab inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer"
           >
-            全部 ({SITES.length})
-          </button>
-          <button
-            type="button"
-            data-cat="pinned"
-            class="cat-tab rounded-xl border border-white/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:bg-white cursor-pointer"
-          >
-            我的置顶
+            <span>全部</span>
           </button>
           {
             CATEGORIES.map((cat) => (
               <button
                 type="button"
                 data-cat={cat.id}
-                class="cat-tab rounded-xl border border-white/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:bg-white cursor-pointer"
+                class="cat-tab inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700 cursor-pointer"
               >
-                {cat.label}
+                {cat.id === 'official' && <BookOpen class="h-3.5 w-3.5 text-emerald-600" />}
+                {cat.id === 'prep' && <Presentation class="h-3.5 w-3.5 text-sky-600" />}
+                {cat.id === 'english' && <Languages class="h-3.5 w-3.5 text-teal-600" />}
+                {cat.id === 'material' && <FileSpreadsheet class="h-3.5 w-3.5 text-orange-500" />}
+                {cat.id === 'exam' && <ClipboardCheck class="h-3.5 w-3.5 text-green-600" />}
+                {cat.id === 'classroom' && <Code2 class="h-3.5 w-3.5 text-indigo-600" />}
+                {cat.id === 'ai' && <Bot class="h-3.5 w-3.5 text-violet-600" />}
+                {cat.id === 'growth' && <Library class="h-3.5 w-3.5 text-cyan-600" />}
+                <span>{cat.label}</span>
               </button>
             ))
           }
         </div>
-      </div>
 
-      <div id="siteGrid" class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {
-          SITES.map((site) => (
-            <article
-              data-site-id={site.id}
-              data-cat={site.category}
-              data-search={`${site.name} ${site.description} ${site.badge}`.toLowerCase()}
-              class="site-card glass-card group flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <span class={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeClassMap[site.badgeTone]}`}>
-                    {site.badge}
-                  </span>
-                  <button
-                    type="button"
-                    data-pin-btn={site.id}
-                    title="置顶到最前"
-                    class="pin-btn rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/80 hover:text-amber-500 cursor-pointer"
-                  >
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                    </svg>
-                  </button>
+        <!-- 3 列网站卡片网格 -->
+        <div id="siteGrid" class="mt-5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+          {
+            SITES.map((site) => (
+              <article
+                data-site-id={site.id}
+                data-cat={site.category}
+                data-search={`${site.name} ${site.description} ${site.badge}`.toLowerCase()}
+                class="site-card group flex flex-col justify-between rounded-2xl border border-slate-200/75 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300/80 hover:shadow-md hover:shadow-emerald-950/5"
+              >
+                <div class="flex items-start gap-3">
+                  <!-- 左侧分类微立体图标 -->
+                  <div class={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border bg-gradient-to-br ${categoryIconBoxMap[site.category]}`}>
+                    {site.category === 'official' && <BookOpen class="h-5 w-5" />}
+                    {site.category === 'prep' && <Presentation class="h-5 w-5" />}
+                    {site.category === 'english' && <Languages class="h-5 w-5" />}
+                    {site.category === 'material' && <FileSpreadsheet class="h-5 w-5" />}
+                    {site.category === 'exam' && <ClipboardCheck class="h-5 w-5" />}
+                    {site.category === 'classroom' && <Code2 class="h-5 w-5" />}
+                    {site.category === 'ai' && <Bot class="h-5 w-5" />}
+                    {site.category === 'growth' && <Library class="h-5 w-5" />}
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-start justify-between gap-1.5">
+                      <a
+                        href={site.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="min-w-0 flex-1 focus:outline-none"
+                      >
+                        <h3 class="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-emerald-700">
+                          {site.name}
+                        </h3>
+                      </a>
+
+                      <div class="flex shrink-0 items-center gap-1">
+                        <span class={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeClassMap[site.badgeTone]}`}>
+                          {site.badge}
+                        </span>
+                        <button
+                          type="button"
+                          data-pin-btn={site.id}
+                          title="加入 / 移出我的常用"
+                          aria-label="收藏到我的常用"
+                          class="pin-btn rounded-lg p-1 text-slate-300 transition-colors hover:bg-amber-50 hover:text-amber-500 cursor-pointer"
+                        >
+                          <Star class="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <a
+                      href={site.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="mt-1.5 block focus:outline-none"
+                    >
+                      <p class="line-clamp-2 text-xs leading-relaxed text-slate-500">
+                        {site.description}
+                      </p>
+                    </a>
+                  </div>
                 </div>
 
                 <a
                   href={site.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="mt-2.5 block focus:outline-none"
+                  class="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-400 transition-colors group-hover:text-emerald-600"
                 >
-                  <h3 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-1">
-                    {site.name}
-                  </h3>
-                  <p class="mt-1 text-xs leading-relaxed text-slate-600 line-clamp-2">
-                    {site.description}
-                  </p>
+                  <span class="truncate">{new URL(site.url).hostname}</span>
+                  <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-500 group-hover:text-white">
+                    <ArrowRight class="h-3.5 w-3.5" />
+                  </span>
                 </a>
-              </div>
-
-              <a
-                href={site.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="mt-3.5 flex items-center justify-between border-t border-slate-900/5 pt-2 text-[11px] text-slate-500 group-hover:text-indigo-700 transition-colors"
-              >
-                <span class="truncate">{new URL(site.url).hostname}</span>
-                <span>直达 →</span>
-              </a>
-            </article>
-          ))
-        }
-      </div>
-
-      <!-- 空状态 -->
-      <div id="emptyState" class="hidden flex-col items-center justify-center rounded-2xl border border-dashed border-slate-400/30 bg-white/40 py-12 text-center">
-        <div class="rounded-2xl bg-white/70 p-3 text-slate-500">
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+              </article>
+            ))
+          }
         </div>
-        <h3 class="mt-3 text-sm font-semibold text-slate-900">暂无置顶的教学网站</h3>
-        <p class="mt-1 text-xs text-slate-600">点击任意网站卡片右上角的星标，即可把常用入口固定到这里</p>
+
+        <!-- 搜索空状态 -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/80 bg-slate-50/70 py-14 text-center">
+          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-sky-100 text-emerald-600 shadow-xs">
+            <Inbox class="h-7 w-7" />
+          </div>
+          <h3 class="mt-3.5 text-sm font-bold text-slate-900">未找到匹配的网站</h3>
+          <p class="mt-1 text-xs text-slate-500">试试切换分类或清空关键词，也可以通过右下角反馈推荐新网站</p>
+          <button
+            id="resetFilterBtn"
+            type="button"
+            class="mt-4 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-emerald-600 cursor-pointer"
+          >
+            显示全部网站
+          </button>
+        </div>
+      </section>
+
+      <!-- 右侧：我的常用固定侧边栏 -->
+      <aside
+        id="favorites-panel"
+        class="scroll-mt-20 rounded-3xl border border-emerald-950/5 bg-white/95 p-5 shadow-xs lg:sticky lg:top-20 lg:col-span-3"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-100 text-amber-500">
+              <Star class="h-4 w-4 fill-current" />
+            </div>
+            <h2 class="text-base font-bold text-slate-900">我的常用</h2>
+          </div>
+          <button
+            id="toggleManageFavBtn"
+            type="button"
+            class="text-xs font-medium text-slate-500 transition-colors hover:text-emerald-600 cursor-pointer"
+          >
+            管理 &gt;
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">一键直达常用网站与工具</p>
+
+        <!-- 常用列表容器（由脚本动态渲染） -->
+        <div id="favoriteList" class="mt-4 space-y-2"></div>
+
+        <!-- 空态提示 -->
+        <div id="favoriteEmpty" class="hidden mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center">
+          <p class="text-xs text-slate-500">还没有收藏常用网站，点击左侧卡片右上角 ⭐ 即可添加</p>
+        </div>
+
+        <!-- 快速添加常用面板 -->
+        <div id="quickAddBox" class="hidden mt-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3">
+          <select
+            id="quickAddSelect"
+            class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
+          >
+            <option value="">-- 选择要添加的网站 --</option>
+          </select>
+        </div>
+
         <button
-          id="resetFilterBtn"
+          id="addFavoriteBtn"
           type="button"
-          class="mt-4 rounded-xl bg-white/80 px-4 py-2 text-xs font-medium text-slate-800 shadow-xs transition-all hover:bg-white cursor-pointer"
+          class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100/80 cursor-pointer"
         >
-          重置筛选条件
+          <Plus class="h-4 w-4" />
+          <span>添加常用</span>
         </button>
-      </div>
-    </section>
+      </aside>
+    </div>
   </main>
 
   <footer class="py-6 text-center text-xs text-slate-500">
-    青禾教研 · 教师教学导航与教室微工具
+    青禾教研 · 教师教学导航与课堂工具箱
   </footer>
 </Layout>
 
+<script define:vars={{ sitesForClient, DEFAULT_FAVORITE_IDS }}>
+  window.__TEACHER_NAV_SITES__ = sitesForClient;
+  window.__TEACHER_NAV_DEFAULT_FAVS__ = DEFAULT_FAVORITE_IDS;
+</script>
+
 <script>
+  import { getToken, pullFavoritesFromCloud, pushFavoritesToCloud } from '../utils/auth';
+
+  interface SimpleSite {
+    id: string;
+    name: string;
+    url: string;
+    category: string;
+    badge: string;
+  }
+
   const PIN_KEY = 'teacher_nav_pins_v1';
-  const WP_KEY = 'teacher_nav_wallpaper_v1';
+  const ALL_SITES: SimpleSite[] = (window as unknown as { __TEACHER_NAV_SITES__: SimpleSite[] }).__TEACHER_NAV_SITES__ || [];
+  const DEFAULT_FAVS: string[] = (window as unknown as { __TEACHER_NAV_DEFAULT_FAVS__: string[] }).__TEACHER_NAV_DEFAULT_FAVS__ || [];
+
   const ENGINE_BUILDERS: Record<string, (q: string) => string> = {
     metaso: (q) => `https://metaso.cn/?q=${encodeURIComponent(q)}`,
     smartedu: (q) => `https://www.bing.com/search?q=${encodeURIComponent(`site:smartedu.cn ${q}`)}`,
@@ -389,71 +553,193 @@ const wallpapers = [
     baidu: (q) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}`,
   };
 
-  // 桌面壁纸切换
-  const wpClasses = ['cootab-bg-dawn', 'cootab-bg-sage', 'cootab-bg-dusk'];
-  const applyWallpaper = (wpId: string) => {
-    const target = wpClasses.includes(wpId) ? wpId : 'cootab-bg-dawn';
-    wpClasses.forEach((cls) => document.body.classList.remove(cls));
-    document.body.classList.add(target);
-    localStorage.setItem(WP_KEY, target);
-    document.querySelectorAll<HTMLButtonElement>('.wp-btn').forEach((b) => {
-      b.classList.toggle('bg-white', b.dataset.wp === target);
-      b.classList.toggle('shadow-xs', b.dataset.wp === target);
-    });
-  };
-  applyWallpaper(localStorage.getItem(WP_KEY) || 'cootab-bg-dawn');
-  document.querySelectorAll<HTMLButtonElement>('.wp-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyWallpaper(btn.dataset.wp || 'cootab-bg-dawn'));
-  });
-
-  // 搜索与导航过滤
   let activeEngine = 'metaso';
   let activeCategory = 'all';
-  let pins: string[] = [];
+  let localQuery = '';
+  let manageMode = false;
 
+  let favorites: string[] = [];
   try {
-    pins = JSON.parse(localStorage.getItem(PIN_KEY) || '[]');
+    const raw = localStorage.getItem(PIN_KEY);
+    favorites = raw ? JSON.parse(raw) : [...DEFAULT_FAVS];
+    if (!Array.isArray(favorites)) favorites = [...DEFAULT_FAVS];
   } catch {
-    pins = [];
+    favorites = [...DEFAULT_FAVS];
   }
 
   const searchForm = document.getElementById('searchForm') as HTMLFormElement | null;
   const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
+  const localFilterInput = document.getElementById('localFilterInput') as HTMLInputElement | null;
   const siteGrid = document.getElementById('siteGrid');
   const emptyState = document.getElementById('emptyState');
   const resetFilterBtn = document.getElementById('resetFilterBtn');
   const engineTabs = document.querySelectorAll<HTMLButtonElement>('.engine-tab');
   const categoryTabs = document.querySelectorAll<HTMLButtonElement>('.cat-tab');
 
+  const favoriteList = document.getElementById('favoriteList');
+  const favoriteEmpty = document.getElementById('favoriteEmpty');
+  const toggleManageFavBtn = document.getElementById('toggleManageFavBtn');
+  const addFavoriteBtn = document.getElementById('addFavoriteBtn');
+  const quickAddBox = document.getElementById('quickAddBox');
+  const quickAddSelect = document.getElementById('quickAddSelect') as HTMLSelectElement | null;
+
+  document.getElementById('headerFeedbackBtn')?.addEventListener('click', () => {
+    document.getElementById('feedbackTriggerBtn')?.click();
+  });
+
+  // 顶部导航激活态与当前路由 / Hash 联动
+  const topNavLinks = document.querySelectorAll<HTMLAnchorElement>('.top-nav-link');
+  const setActiveTopNav = (key: string) => {
+    topNavLinks.forEach((link) => {
+      const isActive = link.dataset.navKey === key;
+      link.className = isActive
+        ? 'top-nav-link inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 font-semibold text-emerald-700 transition-colors'
+        : 'top-nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700';
+    });
+  };
+
+  const syncTopNavByRoute = () => {
+    const path = window.location.pathname;
+    if (path.startsWith('/classes')) {
+      setActiveTopNav('classes');
+      return;
+    }
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash === 'tools-bar' || hash === 'nav-section' || hash === 'favorites-panel') {
+      setActiveTopNav(hash);
+      return;
+    }
+    setActiveTopNav('home');
+  };
+
+  topNavLinks.forEach((link) => {
+    link.addEventListener('click', () => {
+      const key = link.dataset.navKey;
+      if (key) setActiveTopNav(key);
+    });
+  });
+
+  window.addEventListener('hashchange', syncTopNavByRoute);
+  syncTopNavByRoute();
+
+  const saveFavorites = (syncCloud = true) => {
+    try {
+      localStorage.setItem(PIN_KEY, JSON.stringify(favorites));
+    } catch {
+      // 忽略存储限制
+    }
+    if (syncCloud && getToken()) {
+      void pushFavoritesToCloud(favorites);
+    }
+  };
+
+  const syncFavoritesFromCloud = async () => {
+    if (!getToken()) return;
+    const res = await pullFavoritesFromCloud();
+    if (!res) return;
+    if (res.hasCloudData) {
+      favorites = res.siteIds;
+      saveFavorites(false);
+      syncPinStyles();
+      renderFavorites();
+      renderQuickAddOptions();
+    } else if (favorites.length > 0) {
+      void pushFavoritesToCloud(favorites);
+    }
+  };
+
   const syncPinStyles = () => {
     document.querySelectorAll<HTMLButtonElement>('.pin-btn').forEach((btn) => {
       const id = btn.dataset.pinBtn || '';
-      const active = pins.includes(id);
+      const active = favorites.includes(id);
       const svg = btn.querySelector('svg');
-      btn.classList.toggle('text-amber-500', active);
-      btn.classList.toggle('text-slate-400', !active);
+      btn.classList.toggle('text-amber-400', active);
+      btn.classList.toggle('text-slate-300', !active);
       if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
+    });
+  };
+
+  const renderQuickAddOptions = () => {
+    if (!quickAddSelect) return;
+    const available = ALL_SITES.filter((s) => !favorites.includes(s.id));
+    quickAddSelect.innerHTML = '<option value="">-- 选择要添加到常用的网站 --</option>';
+    available.forEach((site) => {
+      const opt = document.createElement('option');
+      opt.value = site.id;
+      opt.textContent = `${site.name} (${site.badge})`;
+      quickAddSelect.appendChild(opt);
+    });
+  };
+
+  const renderFavorites = () => {
+    if (!favoriteList || !favoriteEmpty) return;
+    const siteMap = new Map(ALL_SITES.map((s) => [s.id, s]));
+    const items = favorites.map((id) => siteMap.get(id)).filter((s): s is SimpleSite => Boolean(s));
+
+    favoriteList.innerHTML = '';
+    favoriteEmpty.classList.toggle('hidden', items.length > 0);
+
+    items.forEach((site) => {
+      const row = document.createElement('div');
+      row.className = 'group flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-200 hover:bg-emerald-50/40';
+
+      const link = document.createElement('a');
+      link.href = site.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'flex min-w-0 flex-1 items-center gap-2.5';
+
+      const dot = document.createElement('span');
+      dot.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-bold text-emerald-600 shadow-2xs border border-emerald-100';
+      dot.textContent = site.name.slice(0, 1);
+
+      const title = document.createElement('span');
+      title.className = 'truncate text-xs font-semibold text-slate-700 group-hover:text-emerald-700';
+      title.textContent = site.name;
+
+      link.appendChild(dot);
+      link.appendChild(title);
+      row.appendChild(link);
+
+      if (manageMode) {
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.title = '移除';
+        rmBtn.className = 'shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-medium text-rose-500 hover:bg-rose-50 cursor-pointer';
+        rmBtn.textContent = '移除';
+        rmBtn.addEventListener('click', () => {
+          favorites = favorites.filter((fid) => fid !== site.id);
+          saveFavorites();
+          syncPinStyles();
+          renderFavorites();
+          renderQuickAddOptions();
+        });
+        row.appendChild(rmBtn);
+      } else {
+        const ext = document.createElement('a');
+        ext.href = site.url;
+        ext.target = '_blank';
+        ext.rel = 'noopener noreferrer';
+        ext.className = 'shrink-0 text-slate-300 transition-colors group-hover:text-emerald-600';
+        ext.innerHTML = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+        row.appendChild(ext);
+      }
+
+      favoriteList.appendChild(row);
     });
   };
 
   const applyFilter = () => {
     if (!siteGrid || !emptyState) return;
     const cards = Array.from(siteGrid.querySelectorAll<HTMLElement>('.site-card'));
-
-    cards.sort((a, b) => {
-      const aPinned = pins.includes(a.dataset.siteId || '') ? 1 : 0;
-      const bPinned = pins.includes(b.dataset.siteId || '') ? 1 : 0;
-      return bPinned - aPinned;
-    });
-    cards.forEach((card) => siteGrid.appendChild(card));
-
     let visibleCount = 0;
+
     cards.forEach((card) => {
       const cat = card.dataset.cat || '';
-      const id = card.dataset.siteId || '';
-      const show =
-        activeCategory === 'all' ||
-        (activeCategory === 'pinned' ? pins.includes(id) : cat === activeCategory);
+      const searchStr = card.dataset.search || '';
+      const matchCat = activeCategory === 'all' || cat === activeCategory;
+      const matchQuery = !localQuery || searchStr.includes(localQuery);
+      const show = matchCat && matchQuery;
       card.classList.toggle('hidden', !show);
       if (show) visibleCount++;
     });
@@ -471,8 +757,8 @@ const wallpapers = [
       engineTabs.forEach((t) => {
         const isActive = t === tab;
         t.className = isActive
-          ? 'engine-tab rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer bg-slate-900 text-white shadow-sm'
-          : 'engine-tab rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer bg-white/60 text-slate-700 border border-white/75 backdrop-blur-md hover:bg-white/90';
+          ? 'engine-tab rounded-full px-3 py-1 text-xs font-medium transition-all cursor-pointer border border-emerald-500 bg-emerald-50 text-emerald-700 shadow-2xs'
+          : 'engine-tab rounded-full px-3 py-1 text-xs font-medium transition-all cursor-pointer border border-slate-200/80 bg-white/85 text-slate-600 hover:border-emerald-300 hover:text-slate-900';
       });
     });
   });
@@ -483,11 +769,16 @@ const wallpapers = [
       categoryTabs.forEach((t) => {
         const isActive = t === tab;
         t.className = isActive
-          ? 'cat-tab rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-all cursor-pointer'
-          : 'cat-tab rounded-xl border border-white/80 bg-white/60 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:bg-white cursor-pointer';
+          ? 'cat-tab inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer'
+          : 'cat-tab inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700 cursor-pointer';
       });
       applyFilter();
     });
+  });
+
+  localFilterInput?.addEventListener('input', () => {
+    localQuery = localFilterInput.value.trim().toLowerCase();
+    applyFilter();
   });
 
   siteGrid?.addEventListener('click', (e) => {
@@ -495,10 +786,38 @@ const wallpapers = [
     if (!btn) return;
     const id = btn.dataset.pinBtn || '';
     if (!id) return;
-    pins = pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins];
-    localStorage.setItem(PIN_KEY, JSON.stringify(pins));
+    favorites = favorites.includes(id) ? favorites.filter((p) => p !== id) : [id, ...favorites];
+    saveFavorites();
     syncPinStyles();
-    applyFilter();
+    renderFavorites();
+    renderQuickAddOptions();
+  });
+
+  toggleManageFavBtn?.addEventListener('click', () => {
+    manageMode = !manageMode;
+    toggleManageFavBtn.textContent = manageMode ? '完成' : '管理 >';
+    renderFavorites();
+  });
+
+  addFavoriteBtn?.addEventListener('click', () => {
+    quickAddBox?.classList.toggle('hidden');
+    if (!quickAddBox?.classList.contains('hidden')) {
+      renderQuickAddOptions();
+      quickAddSelect?.focus();
+    }
+  });
+
+  quickAddSelect?.addEventListener('change', () => {
+    const id = quickAddSelect.value;
+    if (!id) return;
+    if (!favorites.includes(id)) {
+      favorites = [id, ...favorites];
+      saveFavorites();
+      syncPinStyles();
+      renderFavorites();
+      renderQuickAddOptions();
+    }
+    quickAddSelect.value = '';
   });
 
   searchForm?.addEventListener('submit', (e) => {
@@ -511,9 +830,17 @@ const wallpapers = [
 
   resetFilterBtn?.addEventListener('click', () => {
     activeCategory = 'all';
+    localQuery = '';
+    if (localFilterInput) localFilterInput.value = '';
     categoryTabs[0]?.click();
   });
 
   syncPinStyles();
+  renderFavorites();
+  renderQuickAddOptions();
   applyFilter();
+  void syncFavoritesFromCloud();
+  window.addEventListener('teacher-auth-changed', () => {
+    void syncFavoritesFromCloud();
+  });
 </script>

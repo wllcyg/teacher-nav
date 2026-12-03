@@ -1,4 +1,4 @@
----
+﻿---
 import Layout from '../../layouts/Layout.astro';
 import ToolHeader from '../../components/ToolHeader.astro';
 ---
@@ -6,7 +6,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
 <Layout
   title="极简教学白板 · 青禾教研"
   description="基于 Fabric.js 的教室大屏教学白板，支持黑板绿与纯白切换、自由画笔、荧光笔、几何图形、文字批注与高清导出。"
-  bodyClass="cootab-bg-sage text-slate-900 overflow-hidden"
+  bodyClass="qinghe-bg text-slate-900 overflow-hidden"
 >
   <ToolHeader activeTool="whiteboard" />
 
@@ -68,7 +68,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
                 class:list={[
                   'wb-color-btn h-5 w-5 rounded-full border transition-transform cursor-pointer',
                   idx === 0
-                    ? 'scale-115 border-indigo-500 ring-2 ring-indigo-500/30'
+                    ? 'scale-115 border-emerald-500 ring-2 ring-emerald-500/30'
                     : 'border-slate-300 hover:scale-110',
                 ]}
               ></button>
@@ -211,7 +211,7 @@ import ToolHeader from '../../components/ToolHeader.astro';
     document.querySelectorAll<HTMLButtonElement>('.wb-color-btn').forEach((btn) => {
       const active = btn.dataset.color === hex;
       btn.className = active
-        ? 'wb-color-btn h-5 w-5 rounded-full border transition-transform cursor-pointer scale-115 border-indigo-500 ring-2 ring-indigo-500/30'
+        ? 'wb-color-btn h-5 w-5 rounded-full border transition-transform cursor-pointer scale-115 border-emerald-500 ring-2 ring-emerald-500/30'
         : 'wb-color-btn h-5 w-5 rounded-full border transition-transform cursor-pointer border-slate-300 hover:scale-110';
     });
     syncBrush();

@@ -1,6 +1,16 @@
 @import "tailwindcss";
 
 @layer base {
+  /* 青禾教研新版清新浅绿护眼底色 */
+  .qinghe-bg {
+    background-color: #f3f8f5;
+    background-image:
+      radial-gradient(at 10% 0%, rgba(167, 243, 208, 0.35) 0px, transparent 48%),
+      radial-gradient(at 90% 10%, rgba(186, 230, 253, 0.3) 0px, transparent 45%),
+      radial-gradient(at 50% 100%, rgba(220, 252, 231, 0.4) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+
   /* 默认 Cootab 晨曦磨砂桌面渐变壁纸 */
   .cootab-bg-dawn {
     background-color: #eef2f6;

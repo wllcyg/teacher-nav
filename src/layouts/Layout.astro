@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import AuthModal from '../components/AuthModal.astro';
+import FeedbackDrawer from '../components/FeedbackDrawer.astro';
 
 interface Props {
   title?: string;
@@ -11,7 +12,7 @@ interface Props {
 const {
   title = '青禾教研 · 教师教学导航与课堂工具箱',
   description = '专为一线教师打造的纯净教学工作台，聚合官方教学平台、优质备课资源与免登录大屏随机点名、倒计时、分组工具。',
-  bodyClass = 'cootab-bg-dawn text-slate-900',
+  bodyClass = 'qinghe-bg text-slate-900',
 } = Astro.props;
 ---
 
@@ -25,9 +26,10 @@ const {
     <meta name="description" content={description} />
     <title>{title}</title>
   </head>
-  <body class={`min-h-screen antialiased transition-colors duration-500 selection:bg-indigo-500/15 selection:text-indigo-950 ${bodyClass}`}>
+  <body class={`min-h-screen antialiased transition-colors duration-500 selection:bg-emerald-500/15 selection:text-emerald-950 ${bodyClass}`}>
     <slot />
     <AuthModal />
+    <FeedbackDrawer />
 
     <!-- 全局小火箭返回顶部按钮 -->
     <button
@@ -35,7 +37,7 @@ const {
       type="button"
       title="返回顶部"
       aria-label="返回顶部"
-      class="glass-surface print:hidden fixed bottom-6 right-6 z-40 flex h-11 w-11 translate-y-4 items-center justify-center rounded-2xl text-slate-700 opacity-0 pointer-events-none transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-indigo-600 cursor-pointer"
+      class="glass-surface print:hidden fixed bottom-20 right-6 z-40 flex h-11 w-11 translate-y-4 items-center justify-center rounded-2xl text-slate-700 opacity-0 pointer-events-none transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-emerald-600 cursor-pointer"
     >
       <svg class="h-5 w-5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />

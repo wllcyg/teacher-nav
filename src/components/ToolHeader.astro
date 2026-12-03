@@ -27,12 +27,12 @@ const tools = [
 ] as const;
 ---
 
-<header class="w-full border-b border-white/60 bg-white/65 backdrop-blur-xl">
+<header class="w-full border-b border-emerald-950/5 bg-white/80 backdrop-blur-xl">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
     <!-- 左侧返回 -->
     <a
       href="/"
-      class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/80 bg-white/80 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900"
+      class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200/70 bg-white/90 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700"
     >
       <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="m15 18-6-6 6-6" />
@@ -41,16 +41,16 @@ const tools = [
     </a>
 
     <!-- 中间工具切换（单行不换行，窄屏可横向滑动） -->
-    <nav class="flex items-center gap-1 overflow-x-auto rounded-xl border border-white/75 bg-white/55 p-1 backdrop-blur-md no-scrollbar">
+    <nav class="flex items-center gap-1 overflow-x-auto rounded-full border border-emerald-950/5 bg-slate-100/70 p-1 backdrop-blur-md no-scrollbar">
       {
         tools.map((t) => (
           <a
             href={t.href}
             class:list={[
-              'shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
+              'shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all',
               activeTool === t.id
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900',
+                ? 'bg-emerald-500 text-white shadow-xs font-semibold'
+                : 'text-slate-600 hover:bg-emerald-50/80 hover:text-emerald-700',
             ]}
           >
             {t.label}
@@ -63,7 +63,7 @@ const tools = [
     <div class="flex shrink-0 items-center gap-2">
       <a
         href="/classes"
-        class="hidden md:inline-flex shrink-0 whitespace-nowrap rounded-xl border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white"
+        class="hidden md:inline-flex shrink-0 whitespace-nowrap rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
       >
         班级管理
       </a>
@@ -71,7 +71,7 @@ const tools = [
       <button
         id="fullscreenBtn"
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs transition-all hover:bg-white hover:text-slate-900 cursor-pointer"
+        class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
         title="切换全屏投屏"
       >
         <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -1,0 +1,380 @@
+﻿---
+import { SITES, CATEGORIES } from '../data/sites';
+
+const categoryLabelMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
+---
+
+<!-- 全局问题反馈悬浮入口 -->
+<button
+  id="feedbackTriggerBtn"
+  type="button"
+  title="问题反馈与网站推荐"
+  aria-label="打开问题反馈抽屉"
+  class="glass-surface print:hidden fixed bottom-6 right-6 z-40 flex h-11 items-center gap-2 rounded-2xl px-3.5 text-xs font-semibold text-slate-700 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:text-emerald-600 cursor-pointer"
+>
+  <svg class="h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M12 7v2" />
+    <path d="M12 13h.01" />
+  </svg>
+  <span class="hidden sm:inline">问题反馈</span>
+</button>
+
+<!-- 右侧滑出问题反馈抽屉 -->
+<div
+  id="feedbackDrawer"
+  class="print:hidden fixed inset-0 z-50 hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="feedbackDrawerTitle"
+>
+  <!-- 背景遮罩 -->
+  <div
+    id="feedbackBackdrop"
+    class="absolute inset-0 bg-slate-900/30 opacity-0 backdrop-blur-xs transition-opacity duration-300"
+  ></div>
+
+  <!-- 抽屉主体 -->
+  <aside
+    id="feedbackPanel"
+    class="absolute right-0 top-0 flex h-full w-full max-w-md translate-x-full flex-col border-l border-white/80 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl transition-transform duration-300 ease-out"
+  >
+    <!-- 顶部栏 -->
+    <div class="flex items-start justify-between border-b border-slate-200/70 px-6 py-5">
+      <div>
+        <h2 id="feedbackDrawerTitle" class="text-base font-semibold tracking-tight text-slate-900">
+          问题反馈与网站推荐
+        </h2>
+        <p class="mt-1 text-xs text-slate-500">
+          发现链接失效、页面异常或有好用的教学网站想推荐？随时告诉我们。
+        </p>
+      </div>
+      <button
+        id="feedbackCloseBtn"
+        type="button"
+        aria-label="关闭抽屉"
+        class="rounded-xl p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 表单内容区 -->
+    <form id="feedbackForm" class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+      <!-- 反馈类型 -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-700">反馈类型</label>
+        <div class="mt-2 grid grid-cols-2 gap-2" id="feedbackTypeGroup">
+          <button
+            type="button"
+            data-type="broken-link"
+            class="fb-type-btn rounded-xl border border-emerald-500 bg-emerald-50/80 px-3 py-2 text-left text-xs font-medium text-emerald-700 transition-all cursor-pointer"
+          >
+            🔗 链接失效 / 变更
+          </button>
+          <button
+            type="button"
+            data-type="recommend"
+            class="fb-type-btn rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-600 transition-all hover:border-slate-300 cursor-pointer"
+          >
+            ✨ 推荐优质网站
+          </button>
+          <button
+            type="button"
+            data-type="tool-bug"
+            class="fb-type-btn rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-600 transition-all hover:border-slate-300 cursor-pointer"
+          >
+            🛠️ 工具异常 / 建议
+          </button>
+          <button
+            type="button"
+            data-type="other"
+            class="fb-type-btn rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-600 transition-all hover:border-slate-300 cursor-pointer"
+          >
+            💬 其他反馈
+          </button>
+        </div>
+      </div>
+
+      <!-- 快捷选择已有站点（链接失效时显示） -->
+      <div id="feedbackSiteSelectWrap">
+        <label for="feedbackSiteSelect" class="block text-xs font-semibold text-slate-700">
+          快速选择失效站点 <span class="font-normal text-slate-400">（可选）</span>
+        </label>
+        <select
+          id="feedbackSiteSelect"
+          class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+        >
+          <option value="">-- 请选择或下方手动填写 --</option>
+          {
+            SITES.map((site) => (
+              <option value={site.name} data-url={site.url}>
+                [{categoryLabelMap[site.category] ?? site.category}] {site.name}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+
+      <!-- 相关名称 -->
+      <div>
+        <label for="feedbackTargetName" class="block text-xs font-semibold text-slate-700">
+          网站 / 工具名称
+        </label>
+        <input
+          id="feedbackTargetName"
+          type="text"
+          maxlength="80"
+          placeholder="例如：备课网、课堂随机点名"
+          class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+        />
+      </div>
+
+      <!-- 相关网址 -->
+      <div>
+        <label for="feedbackTargetUrl" class="block text-xs font-semibold text-slate-700">
+          相关网址 <span class="font-normal text-slate-400">（可选）</span>
+        </label>
+        <input
+          id="feedbackTargetUrl"
+          type="text"
+          maxlength="200"
+          placeholder="https://..."
+          class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+        />
+      </div>
+
+      <!-- 详细说明 -->
+      <div>
+        <label for="feedbackContent" class="block text-xs font-semibold text-slate-700">
+          详细说明 <span class="text-rose-500">*</span>
+        </label>
+        <textarea
+          id="feedbackContent"
+          required
+          rows={4}
+          maxlength="800"
+          placeholder="请简要描述遇到的问题（如：域名已跳转为个人博客、无法打开、或推荐理由等）..."
+          class="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+        ></textarea>
+      </div>
+
+      <!-- 联系方式 -->
+      <div>
+        <label for="feedbackContact" class="block text-xs font-semibold text-slate-700">
+          联系方式 <span class="font-normal text-slate-400">（可选，邮箱或微信号）</span>
+        </label>
+        <input
+          id="feedbackContact"
+          type="text"
+          maxlength="80"
+          placeholder="方便修复或采纳后向您同步"
+          class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+        />
+      </div>
+
+      <!-- 提示信息 -->
+      <p id="feedbackStatusMsg" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></p>
+
+      <p class="text-[11px] leading-relaxed text-slate-400">
+        提交时会自动附带当前页面路径，帮助快速定位问题。
+      </p>
+    </form>
+
+    <!-- 底部操作栏 -->
+    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200/70 bg-slate-50/70 px-6 py-4">
+      <button
+        id="feedbackCancelBtn"
+        type="button"
+        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 cursor-pointer"
+      >
+        取消
+      </button>
+      <button
+        id="feedbackSubmitBtn"
+        type="submit"
+        form="feedbackForm"
+        class="rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all hover:from-emerald-600 hover:to-green-700 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+      >
+        提交反馈
+      </button>
+    </div>
+  </aside>
+</div>
+
+<script>
+  import { API_BASE, AUTH_TOKEN_KEY } from '../utils/auth';
+
+  const triggerBtn = document.getElementById('feedbackTriggerBtn');
+  const drawer = document.getElementById('feedbackDrawer');
+  const backdrop = document.getElementById('feedbackBackdrop');
+  const panel = document.getElementById('feedbackPanel');
+  const closeBtn = document.getElementById('feedbackCloseBtn');
+  const cancelBtn = document.getElementById('feedbackCancelBtn');
+  const form = document.getElementById('feedbackForm') as HTMLFormElement | null;
+  const submitBtn = document.getElementById('feedbackSubmitBtn') as HTMLButtonElement | null;
+  const statusMsg = document.getElementById('feedbackStatusMsg');
+
+  const typeBtns = document.querySelectorAll<HTMLButtonElement>('.fb-type-btn');
+  const siteSelectWrap = document.getElementById('feedbackSiteSelectWrap');
+  const siteSelect = document.getElementById('feedbackSiteSelect') as HTMLSelectElement | null;
+  const targetNameInput = document.getElementById('feedbackTargetName') as HTMLInputElement | null;
+  const targetUrlInput = document.getElementById('feedbackTargetUrl') as HTMLInputElement | null;
+  const contentInput = document.getElementById('feedbackContent') as HTMLTextAreaElement | null;
+  const contactInput = document.getElementById('feedbackContact') as HTMLInputElement | null;
+
+  let currentType = 'broken-link';
+  let closeTimer: number | undefined;
+
+  const setStatus = (text: string, tone: 'success' | 'info' | 'error' | 'none') => {
+    if (!statusMsg) return;
+    if (tone === 'none') {
+      statusMsg.className = 'hidden rounded-xl px-3.5 py-2.5 text-xs font-medium';
+      statusMsg.textContent = '';
+      return;
+    }
+    const toneMap = {
+      success: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
+      info: 'bg-amber-50 text-amber-800 border border-amber-200/80',
+      error: 'bg-rose-50 text-rose-700 border border-rose-200/80',
+    };
+    statusMsg.className = `rounded-xl px-3.5 py-2.5 text-xs font-medium ${toneMap[tone]}`;
+    statusMsg.textContent = text;
+  };
+
+  const openDrawer = () => {
+    if (!drawer || !backdrop || !panel) return;
+    window.clearTimeout(closeTimer);
+    setStatus('', 'none');
+    drawer.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      backdrop.classList.remove('opacity-0');
+      panel.classList.remove('translate-x-full');
+    });
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeDrawer = () => {
+    if (!drawer || !backdrop || !panel) return;
+    backdrop.classList.add('opacity-0');
+    panel.classList.add('translate-x-full');
+    document.body.style.overflow = '';
+    closeTimer = window.setTimeout(() => {
+      drawer.classList.add('hidden');
+    }, 300);
+  };
+
+  triggerBtn?.addEventListener('click', openDrawer);
+  closeBtn?.addEventListener('click', closeDrawer);
+  cancelBtn?.addEventListener('click', closeDrawer);
+  backdrop?.addEventListener('click', closeDrawer);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer && !drawer.classList.contains('hidden')) {
+      closeDrawer();
+    }
+  });
+
+  typeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentType = btn.dataset.type || 'broken-link';
+      typeBtns.forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'fb-type-btn rounded-xl border border-emerald-500 bg-emerald-50/80 px-3 py-2 text-left text-xs font-medium text-emerald-700 transition-all cursor-pointer'
+          : 'fb-type-btn rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-600 transition-all hover:border-slate-300 cursor-pointer';
+      });
+      siteSelectWrap?.classList.toggle('hidden', currentType !== 'broken-link');
+    });
+  });
+
+  siteSelect?.addEventListener('change', () => {
+    const selected = siteSelect.selectedOptions[0];
+    if (!selected || !selected.value) return;
+    if (targetNameInput) targetNameInput.value = selected.value;
+    if (targetUrlInput) targetUrlInput.value = selected.dataset.url || '';
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const content = contentInput?.value.trim() || '';
+    if (!content) {
+      setStatus('请填写详细说明后再提交。', 'error');
+      contentInput?.focus();
+      return;
+    }
+
+    const payload = {
+      type: currentType,
+      targetName: targetNameInput?.value.trim() || '',
+      targetUrl: targetUrlInput?.value.trim() || '',
+      content,
+      contact: contactInput?.value.trim() || '',
+      pageUrl: window.location.pathname + window.location.search,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '提交中...';
+    }
+
+    let syncedToServer = false;
+    let clientErrorMsg = '';
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem(AUTH_TOKEN_KEY);
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE}/api/feedback`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        syncedToServer = true;
+      } else if (res.status >= 400 && res.status < 500 && res.status !== 404) {
+        const data = await res.json().catch(() => ({}));
+        clientErrorMsg = data?.error || '提交失败，请检查输入内容。';
+      }
+    } catch {
+      // 后端接口未启动或网络异常时走本地兜底保存
+    }
+
+    if (clientErrorMsg) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '提交反馈';
+      }
+      setStatus(clientErrorMsg, 'error');
+      return;
+    }
+
+    if (!syncedToServer) {
+      try {
+        const key = 'teacher_nav_feedbacks';
+        const list = JSON.parse(localStorage.getItem(key) || '[]');
+        list.unshift(payload);
+        localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
+      } catch {
+        // 忽略隐私模式等存储限制
+      }
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '提交反馈';
+    }
+
+    form.reset();
+    if (siteSelect) siteSelect.value = '';
+    setStatus(
+      syncedToServer
+        ? '提交成功！感谢你的反馈，我们会尽快核实处理。'
+        : '已记录到本地（暂未检测到服务端反馈接口），感谢你的支持！',
+      syncedToServer ? 'success' : 'info'
+    );
+  });
+</script>

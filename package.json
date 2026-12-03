@@ -16,6 +16,7 @@
     "astro": "^7.4.14",
     "fabric": "^7.4.0",
     "gsap": "^3.15.1",
+    "lucide-astro": "^0.556.0",
     "pinyin-pro": "^3.29.5",
     "tailwindcss": "^4.3.5"
   }
