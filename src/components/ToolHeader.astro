@@ -11,11 +11,12 @@ import {
   GraduationCap,
   Home,
   LayoutGrid,
+  Library,
   Maximize2,
   Minimize2,
   Presentation,
   Printer,
-  Star,
+  Sparkles,
   Timer,
   TrendingUp,
   Users,
@@ -71,11 +72,18 @@ const tools = [
           <span>课堂工具</span>
         </a>
         <a
-          href="/#nav-section"
+          href="/#subjects-section"
           class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
         >
           <Compass class="h-4 w-4" />
-          <span>教学资源</span>
+          <span>学科导航</span>
+        </a>
+        <a
+          href="/resources"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <Library class="h-4 w-4" />
+          <span>学习资源</span>
         </a>
         <a
           href="/classes"
@@ -85,11 +93,11 @@ const tools = [
           <span>班级管理</span>
         </a>
         <a
-          href="/#favorites-panel"
+          href="/resources?category=ai-tools"
           class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
         >
-          <Star class="h-4 w-4" />
-          <span>我的常用</span>
+          <Sparkles class="h-4 w-4" />
+          <span>AI 助教</span>
         </a>
       </nav>
 

@@ -1,0 +1,613 @@
+---
+import Layout from '../layouts/Layout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import AccountButton from '../components/AccountButton.astro';
+import {
+  RESOURCES,
+  RESOURCE_CATEGORIES,
+  SUBJECTS,
+  type ResourceAccess,
+  type ResourceCategory,
+  type ResourceLanguage,
+} from '../data/resources';
+import {
+  ArrowUpRight,
+  Bot,
+  BookOpen,
+  ClipboardCheck,
+  Compass,
+  FlaskConical,
+  GraduationCap,
+  Home,
+  Image,
+  Inbox,
+  LayoutGrid,
+  Library,
+  Presentation,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Star,
+} from 'lucide-astro';
+
+const catMap = Object.fromEntries(RESOURCE_CATEGORIES.map((c) => [c.id, c]));
+const subjectMap = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
+
+const accessLabelMap: Record<ResourceAccess, { label: string; cls: string }> = {
+  free: { label: '免费', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80' },
+  freemium: { label: '部分免费', cls: 'bg-amber-50 text-amber-700 border-amber-200/80' },
+  paid: { label: '付费', cls: 'bg-rose-50 text-rose-700 border-rose-200/80' },
+};
+
+const langLabelMap: Record<ResourceLanguage, string> = {
+  zh: '中文',
+  en: '英文',
+  multi: '多语言',
+};
+
+const catIconBoxMap: Record<ResourceCategory, string> = {
+  curriculum: 'from-emerald-100 to-green-50 text-emerald-600 border-emerald-200/70',
+  preparation: 'from-sky-100 to-blue-50 text-sky-600 border-sky-200/70',
+  assessment: 'from-green-100 to-lime-50 text-green-600 border-green-200/70',
+  simulation: 'from-indigo-100 to-sky-50 text-indigo-600 border-indigo-200/70',
+  learning: 'from-teal-100 to-emerald-50 text-teal-600 border-teal-200/70',
+  'ai-tools': 'from-violet-100 to-purple-50 text-violet-600 border-violet-200/70',
+  research: 'from-cyan-100 to-sky-50 text-cyan-600 border-cyan-200/70',
+  media: 'from-orange-100 to-amber-50 text-orange-600 border-orange-200/70',
+};
+
+const sortedResources = [...RESOURCES].sort((a, b) => a.sortOrder - b.sortOrder);
+---
+
+<Layout
+  title="学习资源导航 · 青禾教研"
+  description="支持按用途分类、九大学科、语言、免费程度与收藏状态组合筛选的初中教学资源库。"
+  bodyClass="qinghe-bg text-slate-900"
+>
+  <!-- 顶部导航 -->
+  <header class="sticky top-0 z-30 border-b border-emerald-950/5 bg-white/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+      <BrandLogo />
+
+      <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+        <a href="/" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700">
+          <Home class="h-4 w-4" />
+          <span>首页</span>
+        </a>
+        <a href="/tools/roll-call" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700">
+          <LayoutGrid class="h-4 w-4" />
+          <span>课堂工具</span>
+        </a>
+        <a href="/#subjects-section" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700">
+          <Compass class="h-4 w-4" />
+          <span>学科导航</span>
+        </a>
+        <a href="/resources" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 font-semibold text-emerald-700">
+          <Library class="h-4 w-4" />
+          <span>学习资源</span>
+        </a>
+        <a href="/classes" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700">
+          <GraduationCap class="h-4 w-4" />
+          <span>班级管理</span>
+        </a>
+        <a href="/resources?category=ai-tools" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700">
+          <Sparkles class="h-4 w-4" />
+          <span>AI 助教</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <AccountButton />
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 space-y-5">
+    <!-- 顶部搜索与结果概览 -->
+    <section class="rounded-3xl border border-emerald-950/5 bg-white/95 p-5 sm:p-6 shadow-xs">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            教学与学科资源导航
+          </h1>
+          <p class="mt-1 text-xs sm:text-sm text-slate-500">
+            按「用途分类 × 初中九大学科 × 资源属性」三层组合筛选，支持关键词直达与云端收藏同步
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative w-full sm:w-80">
+            <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              id="resSearchInput"
+              type="search"
+              placeholder="搜索网站名称、描述、学科或标签..."
+              class="w-full rounded-full border border-slate-200 bg-slate-50/80 py-2 pl-10 pr-4 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+            />
+          </div>
+          <button
+            id="clearAllFiltersBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+          >
+            <RotateCcw class="h-3.5 w-3.5" />
+            <span>重置筛选</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第一层：用途分类 -->
+      <div class="mt-5 space-y-3 border-t border-slate-100 pt-4">
+        <div class="flex flex-wrap items-center gap-1.5" id="categoryFilterRow">
+          <span class="mr-1 text-xs font-semibold text-slate-500">用途分类：</span>
+          <button
+            type="button"
+            data-filter-cat="all"
+            class="res-cat-btn rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all duration-200 cursor-pointer"
+          >
+            全部
+          </button>
+          {
+            RESOURCE_CATEGORIES.map((cat) => (
+              <button
+                type="button"
+                data-filter-cat={cat.id}
+                title={cat.description}
+                class="res-cat-btn rounded-full border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-700 cursor-pointer"
+              >
+                {cat.label}
+              </button>
+            ))
+          }
+        </div>
+
+        <!-- 第二层：九大学科 -->
+        <div class="flex flex-wrap items-center gap-1.5" id="subjectFilterRow">
+          <span class="mr-1 text-xs font-semibold text-slate-500">适用学科：</span>
+          <button
+            type="button"
+            data-filter-sub="all"
+            class="res-sub-btn rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 transition-all duration-200 cursor-pointer"
+          >
+            全部学科
+          </button>
+          {
+            SUBJECTS.map((sub) => (
+              <button
+                type="button"
+                data-filter-sub={sub.id}
+                class="res-sub-btn rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+              >
+                {sub.label}
+              </button>
+            ))
+          }
+        </div>
+
+        <!-- 第三层：资源属性（语言 / 免费程度 / 登录要求 / 推荐 / 我的收藏） -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-slate-500">属性筛选：</span>
+            <select id="langSelect" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none">
+              <option value="all">全部语言</option>
+              <option value="zh">中文</option>
+              <option value="en">英文</option>
+              <option value="multi">多语言</option>
+            </select>
+            <select id="accessSelect" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none">
+              <option value="all">全部收费类型</option>
+              <option value="free">完全免费</option>
+              <option value="freemium">部分免费</option>
+              <option value="paid">付费资源</option>
+            </select>
+            <select id="loginSelect" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none">
+              <option value="all">登录要求不限</option>
+              <option value="no">无需登录</option>
+              <option value="yes">需要登录</option>
+            </select>
+
+            <button
+              id="toggleFeaturedBtn"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 cursor-pointer"
+            >
+              <Sparkles class="h-3.5 w-3.5 text-amber-500" />
+              <span>推荐资源</span>
+            </button>
+            <button
+              id="toggleFavOnlyBtn"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 cursor-pointer"
+            >
+              <Star class="h-3.5 w-3.5 text-amber-400" />
+              <span>我的收藏</span>
+            </button>
+          </div>
+
+          <div class="text-xs font-medium text-slate-500">
+            当前共展示 <span id="resultCountText" class="font-bold text-emerald-700">{sortedResources.length}</span> / {sortedResources.length} 个资源
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 资源卡片网格 -->
+    <section>
+      <div id="resourceGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {
+          sortedResources.map((res) => {
+            const catMeta = catMap[res.category];
+            const subjectLabels = res.subjects.map((sid) => subjectMap[sid]?.label).filter(Boolean);
+            const searchBlob = [
+              res.name,
+              res.description,
+              catMeta?.label || '',
+              ...subjectLabels,
+              ...res.tags,
+            ]
+              .join(' ')
+              .toLowerCase();
+
+            return (
+              <article
+                data-res-id={res.id}
+                data-cat={res.category}
+                data-subjects={res.subjects.join(',')}
+                data-lang={res.language}
+                data-access={res.access}
+                data-login={res.requiresLogin ? 'yes' : 'no'}
+                data-featured={res.featured ? '1' : '0'}
+                data-search={searchBlob}
+                class="res-card group flex flex-col justify-between rounded-2xl border border-emerald-950/5 bg-white/95 p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300/80 hover:shadow-md"
+              >
+                <div>
+                  <div class="flex items-start gap-3">
+                    <div class={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border bg-gradient-to-br ${catIconBoxMap[res.category]}`}>
+                      {res.category === 'curriculum' && <BookOpen class="h-5 w-5" />}
+                      {res.category === 'preparation' && <Presentation class="h-5 w-5" />}
+                      {res.category === 'assessment' && <ClipboardCheck class="h-5 w-5" />}
+                      {res.category === 'simulation' && <FlaskConical class="h-5 w-5" />}
+                      {res.category === 'learning' && <Compass class="h-5 w-5" />}
+                      {res.category === 'ai-tools' && <Bot class="h-5 w-5" />}
+                      {res.category === 'research' && <Library class="h-5 w-5" />}
+                      {res.category === 'media' && <Image class="h-5 w-5" />}
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-start justify-between gap-1.5">
+                        <a
+                          href={res.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="min-w-0 flex-1 focus:outline-none"
+                        >
+                          <h2 class="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-emerald-700">
+                            {res.name}
+                          </h2>
+                        </a>
+
+                        <button
+                          type="button"
+                          data-pin-btn={res.id}
+                          title="收藏到我的常用"
+                          aria-label="收藏资源"
+                          class="pin-btn shrink-0 rounded-lg p-1 text-slate-300 transition-all duration-200 hover:scale-110 hover:bg-amber-50 hover:text-amber-500 cursor-pointer"
+                        >
+                          <Star class="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div class="mt-1 flex flex-wrap items-center gap-1">
+                        {subjectLabels.length > 0 ? (
+                          subjectLabels.slice(0, 3).map((label) => (
+                            <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 border border-sky-200/70">
+                              {label}
+                            </span>
+                          ))
+                        ) : (
+                          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                            通用学科
+                          </span>
+                        )}
+                        {res.verified && (
+                          <span class={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${accessLabelMap[res.access].cls}`}>
+                            {accessLabelMap[res.access].label}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <a
+                    href={res.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-3 block focus:outline-none"
+                  >
+                    <p class="line-clamp-2 text-xs leading-relaxed text-slate-500">
+                      {res.description}
+                    </p>
+                  </a>
+                </div>
+
+                <a
+                  href={res.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-400 transition-colors group-hover:text-emerald-600"
+                >
+                  <span class="flex items-center gap-1.5 truncate">
+                    <span>{langLabelMap[res.language]}</span>
+                    {res.verified && res.requiresLogin && <span class="text-slate-300">·</span>}
+                    {res.verified && res.requiresLogin && <span>需登录</span>}
+                    <span class="text-slate-300">·</span>
+                    <span class="truncate">{new URL(res.url).hostname}</span>
+                  </span>
+                  <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-500 group-hover:text-white">
+                    <ArrowUpRight class="h-3.5 w-3.5" />
+                  </span>
+                </a>
+              </article>
+            );
+          })
+        }
+      </div>
+
+      <!-- 空状态 -->
+      <div id="resEmptyState" class="hidden flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white/80 py-16 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <Inbox class="h-7 w-7" />
+        </div>
+        <h3 class="mt-3.5 text-sm font-bold text-slate-900">没有符合当前组合条件的资源</h3>
+        <p class="mt-1 text-xs text-slate-500">你可以尝试放宽学科或语言筛选，或者重置全部筛选条件</p>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="mt-4 rounded-full bg-emerald-500 px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-600 cursor-pointer"
+        >
+          清除全部筛选
+        </button>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { getToken, pullFavoritesFromCloud, pushFavoritesToCloud } from '../utils/auth';
+
+  const PIN_KEY = 'teacher_nav_pins_v1';
+  const DEFAULT_FAVS = ['smartedu', 'zxxk', 'geogebra', 'phet', 'kimi', 'doubao'];
+
+  let favorites: string[] = [];
+  try {
+    const raw = localStorage.getItem(PIN_KEY);
+    favorites = raw ? JSON.parse(raw) : [...DEFAULT_FAVS];
+    if (!Array.isArray(favorites)) favorites = [...DEFAULT_FAVS];
+  } catch {
+    favorites = [...DEFAULT_FAVS];
+  }
+
+  const state = {
+    category: 'all',
+    subject: 'all',
+    lang: 'all',
+    access: 'all',
+    login: 'all',
+    featured: false,
+    favOnly: false,
+    q: '',
+  };
+
+  const searchInput = document.getElementById('resSearchInput') as HTMLInputElement;
+  const langSelect = document.getElementById('langSelect') as HTMLSelectElement;
+  const accessSelect = document.getElementById('accessSelect') as HTMLSelectElement;
+  const loginSelect = document.getElementById('loginSelect') as HTMLSelectElement;
+  const toggleFeaturedBtn = document.getElementById('toggleFeaturedBtn') as HTMLButtonElement;
+  const toggleFavOnlyBtn = document.getElementById('toggleFavOnlyBtn') as HTMLButtonElement;
+  const resultCountText = document.getElementById('resultCountText')!;
+  const resourceGrid = document.getElementById('resourceGrid')!;
+  const emptyState = document.getElementById('resEmptyState')!;
+
+  const syncFromURL = () => {
+    const params = new URLSearchParams(window.location.search);
+    state.category = params.get('category') || 'all';
+    state.subject = params.get('subject') || 'all';
+    state.lang = params.get('lang') || 'all';
+    state.access = params.get('access') || 'all';
+    state.login = params.get('login') || 'all';
+    state.featured = params.get('featured') === '1';
+    state.favOnly = params.get('fav') === '1';
+    state.q = (params.get('q') || '').trim();
+  };
+
+  const syncToURL = () => {
+    const params = new URLSearchParams();
+    if (state.category !== 'all') params.set('category', state.category);
+    if (state.subject !== 'all') params.set('subject', state.subject);
+    if (state.lang !== 'all') params.set('lang', state.lang);
+    if (state.access !== 'all') params.set('access', state.access);
+    if (state.login !== 'all') params.set('login', state.login);
+    if (state.featured) params.set('featured', '1');
+    if (state.favOnly) params.set('fav', '1');
+    if (state.q) params.set('q', state.q);
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  };
+
+  const syncControlUI = () => {
+    document.querySelectorAll<HTMLButtonElement>('.res-cat-btn').forEach((btn) => {
+      const act = btn.dataset.filterCat === state.category;
+      btn.className = act
+        ? 'res-cat-btn rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all duration-200 cursor-pointer'
+        : 'res-cat-btn rounded-full border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-700 cursor-pointer';
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.res-sub-btn').forEach((btn) => {
+      const act = btn.dataset.filterSub === state.subject;
+      btn.className = act
+        ? 'res-sub-btn rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 transition-all duration-200 cursor-pointer'
+        : 'res-sub-btn rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer';
+    });
+
+    searchInput.value = state.q;
+    langSelect.value = state.lang;
+    accessSelect.value = state.access;
+    loginSelect.value = state.login;
+
+    toggleFeaturedBtn.className = state.featured
+      ? 'inline-flex items-center gap-1 rounded-full border border-emerald-500 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition-all duration-200 cursor-pointer'
+      : 'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 cursor-pointer';
+
+    toggleFavOnlyBtn.className = state.favOnly
+      ? 'inline-flex items-center gap-1 rounded-full border border-emerald-500 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition-all duration-200 cursor-pointer'
+      : 'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:border-emerald-300 cursor-pointer';
+  };
+
+  const syncPinStyles = () => {
+    document.querySelectorAll<HTMLButtonElement>('.pin-btn').forEach((btn) => {
+      const id = btn.dataset.pinBtn || '';
+      const active = favorites.includes(id);
+      const svg = btn.querySelector('svg');
+      btn.classList.toggle('text-amber-400', active);
+      btn.classList.toggle('text-slate-300', !active);
+      if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
+    });
+  };
+
+  const applyFilter = () => {
+    const cards = Array.from(resourceGrid.querySelectorAll<HTMLElement>('.res-card'));
+    const qLower = state.q.toLowerCase();
+    let count = 0;
+
+    cards.forEach((card) => {
+      const id = card.dataset.resId || '';
+      const cat = card.dataset.cat || '';
+      const subs = (card.dataset.subjects || '').split(',').filter(Boolean);
+      const lang = card.dataset.lang || '';
+      const access = card.dataset.access || '';
+      const login = card.dataset.login || '';
+      const featured = card.dataset.featured === '1';
+      const searchBlob = card.dataset.search || '';
+
+      const okCat = state.category === 'all' || cat === state.category;
+      const okSub = state.subject === 'all' || subs.includes(state.subject);
+      const okLang = state.lang === 'all' || lang === state.lang;
+      const okAccess = state.access === 'all' || access === state.access;
+      const okLogin = state.login === 'all' || login === state.login;
+      const okFeat = !state.featured || featured;
+      const okFav = !state.favOnly || favorites.includes(id);
+      const okQ = !qLower || searchBlob.includes(qLower);
+
+      const show = okCat && okSub && okLang && okAccess && okLogin && okFeat && okFav && okQ;
+      card.classList.toggle('hidden', !show);
+      if (show) count++;
+    });
+
+    resultCountText.textContent = String(count);
+    emptyState.classList.toggle('hidden', count > 0);
+    emptyState.classList.toggle('flex', count === 0);
+    syncToURL();
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.res-cat-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.category = btn.dataset.filterCat || 'all';
+      syncControlUI();
+      applyFilter();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.res-sub-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.subject = btn.dataset.filterSub || 'all';
+      syncControlUI();
+      applyFilter();
+    });
+  });
+
+  searchInput.addEventListener('input', () => {
+    state.q = searchInput.value.trim();
+    applyFilter();
+  });
+  langSelect.addEventListener('change', () => {
+    state.lang = langSelect.value;
+    applyFilter();
+  });
+  accessSelect.addEventListener('change', () => {
+    state.access = accessSelect.value;
+    applyFilter();
+  });
+  loginSelect.addEventListener('change', () => {
+    state.login = loginSelect.value;
+    applyFilter();
+  });
+
+  toggleFeaturedBtn.addEventListener('click', () => {
+    state.featured = !state.featured;
+    syncControlUI();
+    applyFilter();
+  });
+  toggleFavOnlyBtn.addEventListener('click', () => {
+    state.favOnly = !state.favOnly;
+    syncControlUI();
+    applyFilter();
+  });
+
+  const resetAll = () => {
+    state.category = 'all';
+    state.subject = 'all';
+    state.lang = 'all';
+    state.access = 'all';
+    state.login = 'all';
+    state.featured = false;
+    state.favOnly = false;
+    state.q = '';
+    syncControlUI();
+    applyFilter();
+  };
+
+  document.getElementById('clearAllFiltersBtn')?.addEventListener('click', resetAll);
+  document.getElementById('emptyResetBtn')?.addEventListener('click', resetAll);
+
+  resourceGrid.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.pin-btn');
+    if (!btn) return;
+    const id = btn.dataset.pinBtn || '';
+    if (!id) return;
+    favorites = favorites.includes(id) ? favorites.filter((p) => p !== id) : [id, ...favorites];
+    try {
+      localStorage.setItem(PIN_KEY, JSON.stringify(favorites));
+    } catch {
+      // ignore
+    }
+    if (getToken()) void pushFavoritesToCloud(favorites);
+    syncPinStyles();
+    if (state.favOnly) applyFilter();
+  });
+
+  const syncFavoritesFromCloud = async () => {
+    if (!getToken()) return;
+    const res = await pullFavoritesFromCloud();
+    if (!res) return;
+    if (res.hasCloudData) {
+      favorites = res.siteIds;
+      try {
+        localStorage.setItem(PIN_KEY, JSON.stringify(favorites));
+      } catch {
+        // ignore
+      }
+      syncPinStyles();
+      if (state.favOnly) applyFilter();
+    } else if (favorites.length > 0) {
+      void pushFavoritesToCloud(favorites);
+    }
+  };
+
+  syncFromURL();
+  syncControlUI();
+  syncPinStyles();
+  applyFilter();
+  void syncFavoritesFromCloud();
+  window.addEventListener('teacher-auth-changed', () => void syncFavoritesFromCloud());
+</script>
