@@ -15,6 +15,7 @@ import {
   Compass,
   ExternalLink,
   FileSpreadsheet,
+  FlaskConical,
   GraduationCap,
   Home,
   Inbox,
@@ -99,6 +100,12 @@ const tools = [
     href: '/tools/function-plot',
     boxClass: 'from-indigo-100 via-violet-50 to-white text-indigo-600 border-indigo-200/70',
     icon: 'plot',
+  },
+  {
+    title: '元素周期表',
+    href: '/tools/periodic-table',
+    boxClass: 'from-cyan-100 via-teal-50 to-white text-cyan-600 border-cyan-200/70',
+    icon: 'periodic',
   },
 ];
 
@@ -273,7 +280,7 @@ const sitesForClient = SITES.map((s) => ({
           </div>
         </div>
 
-        <div class="grid flex-1 grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-8">
+        <div class="grid flex-1 grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5 lg:grid-cols-9">
           {
             tools.map((tool) => (
               <a
@@ -289,6 +296,7 @@ const sitesForClient = SITES.map((s) => ({
                   {tool.icon === 'printer' && <Printer class="h-5 w-5" />}
                   {tool.icon === 'board' && <Presentation class="h-5 w-5" />}
                   {tool.icon === 'plot' && <TrendingUp class="h-5 w-5" />}
+                  {tool.icon === 'periodic' && <FlaskConical class="h-5 w-5" />}
                 </div>
                 <span class="text-[11px] sm:text-xs font-medium text-slate-700 group-hover:text-emerald-700 line-clamp-1">
                   {tool.title}

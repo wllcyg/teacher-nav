@@ -7,6 +7,7 @@ import {
   BookOpen,
   ChevronLeft,
   Compass,
+  FlaskConical,
   GraduationCap,
   Home,
   LayoutGrid,
@@ -29,7 +30,8 @@ interface Props {
     | 'noise-monitor'
     | 'copybook'
     | 'whiteboard'
-    | 'function-plot';
+    | 'function-plot'
+    | 'periodic-table';
 }
 
 const { activeTool } = Astro.props;
@@ -43,6 +45,7 @@ const tools = [
   { id: 'copybook', label: 'A4 练习单', href: '/tools/copybook' },
   { id: 'whiteboard', label: '教学白板', href: '/tools/whiteboard' },
   { id: 'function-plot', label: '函数图像', href: '/tools/function-plot' },
+  { id: 'periodic-table', label: '元素周期表', href: '/tools/periodic-table' },
 ] as const;
 ---
 
@@ -127,6 +130,7 @@ const tools = [
               {t.id === 'copybook' && <Printer class="h-3.5 w-3.5" />}
               {t.id === 'whiteboard' && <Presentation class="h-3.5 w-3.5" />}
               {t.id === 'function-plot' && <TrendingUp class="h-3.5 w-3.5" />}
+              {t.id === 'periodic-table' && <FlaskConical class="h-3.5 w-3.5" />}
               <span>{t.label}</span>
             </a>
           ))

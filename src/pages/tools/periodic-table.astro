@@ -1,0 +1,1200 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ToolHeader from '../../components/ToolHeader.astro';
+import { ELEMENTS, ELEMENT_CATEGORIES, type ElementCategory } from '../../data/elements';
+import {
+  Atom,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  FlaskConical,
+  Layers,
+  List,
+  Maximize2,
+  Pause,
+  Play,
+  RotateCw,
+  Search,
+  Shuffle,
+  Sparkles,
+  X,
+} from 'lucide-astro';
+
+const catMetaMap = Object.fromEntries(ELEMENT_CATEGORIES.map((c) => [c.id, c]));
+const defaultElement = ELEMENTS.find((e) => e.number === 8) || ELEMENTS[0];
+---
+
+<Layout
+  title="化学元素周期表（初中版）· 青禾教研"
+  description="交互式 118 号化学元素周期表，支持电子绕核动画、可拖拽原子结构模型、学习卡片翻转、元素对比与初中精编性质解析。"
+  bodyClass="qinghe-bg text-slate-900"
+>
+  <ToolHeader activeTool="periodic-table" />
+
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 space-y-4">
+    <!-- 顶部化学主题 Banner -->
+    <section class="relative overflow-hidden rounded-3xl border border-emerald-950/5 bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/80 px-6 py-4 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20">
+            <FlaskConical class="h-6 w-6" />
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900">
+              化学元素周期表 <span class="text-sm font-semibold text-emerald-700">（完整 118 号 · 初中精编版）</span>
+            </h1>
+            <p class="mt-0.5 text-xs sm:text-sm text-slate-500">
+              认识元素 · 掌握规律 · 联系生活 · 服务实验教学
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-slate-600">
+          <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-medium text-emerald-700">
+            绿色圆点标记：初中课标高频元素
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图切换 & 显示控制栏 -->
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-950/5 bg-white/95 px-4 py-3 shadow-xs">
+      <div class="flex flex-wrap items-center gap-1.5" id="ptViewTabs">
+        <button type="button" data-pt-view="table" class="pt-view-tab rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer">
+          周期表
+        </button>
+        <button type="button" data-pt-view="list" class="pt-view-tab inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer">
+          <List class="h-3.5 w-3.5" />
+          <span>元素列表</span>
+        </button>
+        <button type="button" data-pt-view="cards" class="pt-view-tab inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer">
+          <Layers class="h-3.5 w-3.5" />
+          <span>学习卡片</span>
+        </button>
+        <button type="button" data-pt-view="compare" class="pt-view-tab inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer">
+          <Columns2 class="h-3.5 w-3.5" />
+          <span>元素对比</span>
+        </button>
+        <button type="button" data-pt-view="knowledge" class="pt-view-tab inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer">
+          <BookOpen class="h-3.5 w-3.5" />
+          <span>知识拓展</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="tableDisplayOpts" class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input id="optShowNum" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-emerald-600" />
+            <span>原子序数</span>
+          </label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input id="optShowMass" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-emerald-600" />
+            <span>相对原子质量</span>
+          </label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input id="optSymbolOnly" type="checkbox" class="h-3.5 w-3.5 rounded accent-emerald-600" />
+            <span>只显示符号</span>
+          </label>
+        </div>
+
+        <div class="relative w-48 sm:w-56">
+          <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            id="ptSearchInput"
+            type="search"
+            placeholder="搜索元素名称/符号/序数..."
+            class="w-full rounded-full border border-slate-200 bg-slate-50/80 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 1：标准周期表 + 右侧即时详情栏 -->
+    <section id="viewTablePanel" class="grid grid-cols-1 gap-4 xl:grid-cols-12 items-start">
+      <!-- 左侧 18 列标准周期表 -->
+      <div class="xl:col-span-8 rounded-3xl border border-emerald-950/5 bg-white/95 p-4 sm:p-5 shadow-xs overflow-x-auto">
+        <div class="min-w-[780px]">
+          <!-- 族序数头部 -->
+          <div class="mb-1.5 grid grid-cols-18 gap-1 text-center text-[10px] font-semibold text-slate-400">
+            <div>IA<br />1</div><div>IIA<br />2</div><div>IIIB<br />3</div><div>IVB<br />4</div><div>VB<br />5</div><div>VIB<br />6</div><div>VIIB<br />7</div><div>VIII<br />8</div><div>VIII<br />9</div><div>VIII<br />10</div><div>IB<br />11</div><div>IIB<br />12</div><div>IIIA<br />13</div><div>IVA<br />14</div><div>VA<br />15</div><div>VIA<br />16</div><div>VIIA<br />17</div><div>0<br />18</div>
+          </div>
+
+          <!-- 118 个元素网格 -->
+          <div id="periodicGrid" class="grid grid-cols-18 gap-1">
+            {
+              ELEMENTS.map((el) => {
+                const meta = catMetaMap[el.category];
+                const isDefault = el.number === defaultElement.number;
+                return (
+                  <button
+                    type="button"
+                    data-el-num={el.number}
+                    data-el-cat={el.category}
+                    data-el-search={`${el.number} ${el.symbol} ${el.name} ${el.enName}`.toLowerCase()}
+                    style={`grid-row: ${el.gridRow}; grid-column: ${el.gridCol};`}
+                    class:list={[
+                      'el-cell relative flex flex-col items-center justify-between rounded-lg border px-0.5 py-1 text-center transition-all duration-[180ms] ease-out hover:scale-[1.06] hover:z-20 hover:shadow-md cursor-pointer select-none',
+                      meta.cardBg,
+                      meta.cardBorder,
+                      isDefault && 'el-selected ring-2 ring-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.35)] z-10',
+                    ]}
+                    title={`${el.number} ${el.name} (${el.symbol})`}
+                  >
+                    <div class="flex w-full items-center justify-between px-0.5 leading-none">
+                      <span class="el-num text-[9px] font-medium text-slate-500 tabular-nums">{el.number}</span>
+                      {el.juniorKey && <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" title="初中重点元素" />}
+                    </div>
+                    <span class={`el-sym text-xs sm:text-sm font-bold leading-tight ${meta.textColor}`}>
+                      {el.symbol}
+                    </span>
+                    <span class="el-name text-[10px] font-medium text-slate-700 leading-tight truncate max-w-full">
+                      {el.name}
+                    </span>
+                    <span class="el-mass text-[8px] text-slate-400 leading-none tabular-nums truncate max-w-full">
+                      {el.mass}
+                    </span>
+                  </button>
+                );
+              })
+            }
+
+            <!-- 镧系/锕系在主表中的占位指示 -->
+            <div style="grid-row: 6; grid-column: 3;" class="flex flex-col items-center justify-center rounded-lg border border-dashed border-indigo-200 bg-indigo-50/40 p-0.5 text-[9px] font-medium text-indigo-600">
+              <span>57-71</span>
+              <span>镧系*</span>
+            </div>
+            <div style="grid-row: 7; grid-column: 3;" class="flex flex-col items-center justify-center rounded-lg border border-dashed border-fuchsia-200 bg-fuchsia-50/40 p-0.5 text-[9px] font-medium text-fuchsia-600">
+              <span>89-103</span>
+              <span>锕系**</span>
+            </div>
+          </div>
+
+          <!-- 底部元素类别图例（可点击筛选） -->
+          <div class="mt-4 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3" id="catLegendBar">
+            <span class="text-[11px] font-medium text-slate-500 mr-1">元素类别：</span>
+            <button
+              type="button"
+              data-legend-cat="all"
+              class="legend-btn rounded-full border border-emerald-500 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 cursor-pointer"
+            >
+              全部
+            </button>
+            {
+              ELEMENT_CATEGORIES.map((cat) => (
+                <button
+                  type="button"
+                  data-legend-cat={cat.id}
+                  class={`legend-btn inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-all cursor-pointer ${cat.cardBg} ${cat.cardBorder} ${cat.textColor}`}
+                >
+                  <span>{cat.label}</span>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧即时详情侧边栏 -->
+      <aside class="xl:col-span-4 rounded-3xl border border-emerald-950/5 bg-white/95 p-5 shadow-xs xl:sticky xl:top-28">
+        <div id="sideDetailBody" class="space-y-4">
+          <!-- 头部元素卡 -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="sideBadgeBox" class="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-white shadow-sm">
+                <span id="sideBadgeNum" class="text-[10px] font-semibold leading-none opacity-90">8</span>
+                <span id="sideBadgeSym" class="text-2xl font-extrabold leading-tight">O</span>
+                <span id="sideBadgeName" class="text-[11px] font-medium leading-none">氧</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 id="sideTitle" class="text-lg font-bold text-slate-900">氧 (Oxygen)</h2>
+                  <span id="sideCatBadge" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">非金属</span>
+                </div>
+                <p id="sideMassText" class="mt-0.5 text-xs text-slate-500">相对原子质量：16.00 · 第 2 周期 第 VIA 族</p>
+                <p id="sideShellText" class="mt-0.5 text-xs font-medium text-emerald-700">电子排布：2, 6</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 原子结构动态预览（支持 原子结构 / 电子排布 / 结构示意图 切换 + 暂停） -->
+          <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <div class="inline-flex rounded-full bg-white p-0.5 border border-slate-200/80 text-[11px]">
+                <button type="button" data-side-tab="atom" class="side-atom-tab rounded-full bg-emerald-500 px-2.5 py-0.5 font-semibold text-white cursor-pointer">原子结构</button>
+                <button type="button" data-side-tab="config" class="side-atom-tab rounded-full px-2.5 py-0.5 font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">电子排布</button>
+                <button type="button" data-side-tab="diagram" class="side-atom-tab rounded-full px-2.5 py-0.5 font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">结构示意图</button>
+              </div>
+              <button
+                id="sideOrbitToggleBtn"
+                type="button"
+                title="暂停/继续电子绕核运动"
+                class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 hover:text-emerald-700 cursor-pointer"
+              >
+                <Pause id="sideOrbitPauseIcon" class="h-3 w-3" />
+                <Play id="sideOrbitPlayIcon" class="hidden h-3 w-3" />
+                <span id="sideOrbitLabel">暂停</span>
+              </button>
+            </div>
+
+            <div id="sideAtomVisual" class="flex h-44 items-center justify-center"></div>
+          </div>
+
+          <!-- 常见性质 & 主要用途 -->
+          <div class="space-y-2.5 text-xs">
+            <div class="rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
+              <h3 class="font-bold text-slate-800 mb-1.5">常见性质</h3>
+              <ul id="sidePropsList" class="space-y-1 text-slate-600 list-disc list-inside"></ul>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
+              <h3 class="font-bold text-slate-800 mb-1.5">主要用途</h3>
+              <ul id="sideUsesList" class="space-y-1 text-slate-600 list-disc list-inside"></ul>
+            </div>
+          </div>
+
+          <!-- 深入查看弹窗按钮 -->
+          <button
+            id="openDetailModalBtn"
+            type="button"
+            class="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all hover:from-emerald-600 hover:to-green-700 cursor-pointer"
+          >
+            <Maximize2 class="h-4 w-4" />
+            <span>深入查看元素详情与实验制法</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 视图 2：元素列表 -->
+    <section id="viewListPanel" class="hidden rounded-3xl border border-emerald-950/5 bg-white/95 p-5 shadow-xs overflow-x-auto">
+      <table class="w-full min-w-[700px] text-left text-xs sm:text-sm">
+        <thead>
+          <tr class="border-b border-slate-200 text-slate-500">
+            <th class="py-2.5 px-3 font-semibold">序数</th>
+            <th class="py-2.5 px-3 font-semibold">符号</th>
+            <th class="py-2.5 px-3 font-semibold">中文名称</th>
+            <th class="py-2.5 px-3 font-semibold">英文名称</th>
+            <th class="py-2.5 px-3 font-semibold">相对原子质量</th>
+            <th class="py-2.5 px-3 font-semibold">类别</th>
+            <th class="py-2.5 px-3 font-semibold">周期 / 族</th>
+            <th class="py-2.5 px-3 font-semibold">电子层</th>
+            <th class="py-2.5 px-3 text-right font-semibold">操作</th>
+          </tr>
+        </thead>
+        <tbody id="elementTableBody" class="divide-y divide-slate-100">
+          {
+            ELEMENTS.map((el) => {
+              const meta = catMetaMap[el.category];
+              return (
+                <tr
+                  data-list-num={el.number}
+                  data-el-search={`${el.number} ${el.symbol} ${el.name} ${el.enName}`.toLowerCase()}
+                  class="el-list-row hover:bg-emerald-50/50 transition-colors cursor-pointer"
+                >
+                  <td class="py-2.5 px-3 tabular-nums font-medium text-slate-500">{el.number}</td>
+                  <td class="py-2.5 px-3 font-bold text-emerald-700">{el.symbol}</td>
+                  <td class="py-2.5 px-3 font-semibold text-slate-900">
+                    {el.name}
+                    {el.juniorKey && <span class="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" title="初中重点" />}
+                  </td>
+                  <td class="py-2.5 px-3 text-slate-500">{el.enName}</td>
+                  <td class="py-2.5 px-3 tabular-nums text-slate-700">{el.mass}</td>
+                  <td class="py-2.5 px-3">
+                    <span class={`rounded-full px-2 py-0.5 text-[11px] font-medium ${meta.badgeBg}`}>{meta.label}</span>
+                  </td>
+                  <td class="py-2.5 px-3 text-slate-600">第 {el.period} 周期 · {el.groupLabel}</td>
+                  <td class="py-2.5 px-3 font-mono text-xs text-slate-600">{el.shells.join(', ')}</td>
+                  <td class="py-2.5 px-3 text-right">
+                    <button type="button" class="text-xs font-semibold text-emerald-600 hover:underline cursor-pointer">
+                      详情 →
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 视图 3：学习卡片（3D 翻转闪卡） -->
+    <section id="viewCardsPanel" class="hidden rounded-3xl border border-emerald-950/5 bg-white/95 p-6 sm:p-8 shadow-xs">
+      <div class="mx-auto max-w-xl text-center">
+        <div class="flex items-center justify-between mb-5">
+          <div class="inline-flex rounded-full bg-slate-100 p-0.5 text-xs">
+            <button type="button" id="cardScopeJuniorBtn" class="rounded-full bg-emerald-500 px-3 py-1 font-semibold text-white cursor-pointer">初中重点 (27)</button>
+            <button type="button" id="cardScopeAllBtn" class="rounded-full px-3 py-1 font-medium text-slate-600 cursor-pointer">全部 118 种</button>
+          </div>
+          <span id="cardProgressText" class="text-xs font-semibold text-emerald-700">1 / 27</span>
+        </div>
+
+        <!-- 3D 翻转卡片容器 -->
+        <div class="mx-auto h-80 w-full max-w-md cursor-pointer" style="perspective: 1000px;" id="flashcardContainer">
+          <div id="flashcardInner" class="relative h-full w-full transition-transform duration-500" style="transform-style: preserve-3d;">
+            <!-- 正面 -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/80 p-6 shadow-lg" style="backface-visibility: hidden;">
+              <span id="fcNum" class="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-700">原子序数 8</span>
+              <div id="fcSym" class="mt-4 text-7xl font-black tracking-tight text-emerald-700">O</div>
+              <div id="fcName" class="mt-2 text-2xl font-bold text-slate-900">氧</div>
+              <div id="fcEnName" class="text-xs text-slate-500">Oxygen</div>
+              <p class="mt-6 inline-flex items-center gap-1 rounded-full bg-white/90 px-3.5 py-1 text-xs font-medium text-slate-500 border border-slate-200">
+                <RotateCw class="h-3.5 w-3.5" />
+                点击卡片 3D 翻转查看答案
+              </p>
+            </div>
+
+            <!-- 背面 -->
+            <div class="absolute inset-0 flex flex-col justify-between rounded-3xl border-2 border-emerald-400 bg-white p-6 text-left shadow-lg" style="backface-visibility: hidden; transform: rotateY(180deg);">
+              <div>
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <span id="fcBackTitle" class="text-base font-bold text-slate-900">8 · 氧 (O)</span>
+                  <span id="fcBackMass" class="text-xs font-semibold text-emerald-700">相对原子质量：16.00</span>
+                </div>
+                <div class="mt-3 space-y-2 text-xs text-slate-600">
+                  <p><strong class="text-slate-800">位置与电子：</strong><span id="fcBackPos"></span></p>
+                  <p><strong class="text-slate-800">常见化合价：</strong><span id="fcBackValence"></span></p>
+                  <p><strong class="text-slate-800">核心特征：</strong><span id="fcBackSummary"></span></p>
+                </div>
+              </div>
+              <div id="fcBackMnemonic" class="rounded-2xl bg-emerald-50 p-3 text-xs font-medium text-emerald-800"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-center gap-3">
+          <button id="cardPrevBtn" type="button" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-emerald-300 cursor-pointer">
+            <ChevronLeft class="h-4 w-4" />
+            上一张
+          </button>
+          <button id="cardShuffleBtn" type="button" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-600 cursor-pointer">
+            <Shuffle class="h-3.5 w-3.5" />
+            随机抽背
+          </button>
+          <button id="cardNextBtn" type="button" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-emerald-300 cursor-pointer">
+            下一张
+            <ChevronRight class="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 4：元素对比（两列平滑展开） -->
+    <section id="viewComparePanel" class="hidden rounded-3xl border border-emerald-950/5 bg-white/95 p-5 sm:p-6 shadow-xs">
+      <div class="mb-5 flex flex-wrap items-center justify-center gap-3">
+        <select id="compareSelectA" class="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"></select>
+        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">VS</span>
+        <select id="compareSelectB" class="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"></select>
+      </div>
+      <div id="compareGrid" class="grid gap-4 md:grid-cols-2"></div>
+    </section>
+
+    <!-- 视图 5：知识拓展 -->
+    <section id="viewKnowledgePanel" class="hidden grid gap-4 md:grid-cols-2">
+      <div class="rounded-3xl border border-emerald-950/5 bg-white/95 p-5 shadow-xs">
+        <h3 class="text-base font-bold text-slate-900 mb-3">🌍 元素含量排行（初中必考）</h3>
+        <div class="space-y-3 text-xs sm:text-sm text-slate-600">
+          <div class="rounded-2xl bg-emerald-50/60 p-3.5">
+            <div class="font-bold text-emerald-800">地壳中含量前四位</div>
+            <p class="mt-1">氧 (O) &gt; 硅 (Si) &gt; 铝 (Al) &gt; 铁 (Fe) <span class="text-xs text-slate-400">（记忆：养闺女铁）</span></p>
+          </div>
+          <div class="rounded-2xl bg-sky-50/60 p-3.5">
+            <div class="font-bold text-sky-800">空气中体积分数</div>
+            <p class="mt-1">氮气 (78%) &gt; 氧气 (21%) &gt; 稀有气体 (0.94%) &gt; 二氧化碳 (0.03%)</p>
+          </div>
+          <div class="rounded-2xl bg-amber-50/60 p-3.5">
+            <div class="font-bold text-amber-800">人体中含量前三</div>
+            <p class="mt-1">氧 (O) &gt; 碳 (C) &gt; 氢 (H)（金属元素中最多为钙 Ca）</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-3xl border border-emerald-950/5 bg-white/95 p-5 shadow-xs">
+        <h3 class="text-base font-bold text-slate-900 mb-3">📝 常见化合价与金属活动性</h3>
+        <div class="space-y-3 text-xs sm:text-sm text-slate-600">
+          <div class="rounded-2xl bg-slate-50 p-3.5">
+            <div class="font-bold text-slate-800">化合价口诀</div>
+            <p class="mt-1 leading-relaxed">
+              一价钾钠氯氢银，二价氧钙钡镁锌；<br />
+              三铝四硅五价磷，二三铁、二四碳；<br />
+              二四六硫都齐全，铜汞二价最常见；<br />
+              莫忘单质价为零。
+            </p>
+          </div>
+          <div class="rounded-2xl bg-emerald-50/60 p-3.5">
+            <div class="font-bold text-emerald-800">金属活动性顺序</div>
+            <p class="mt-1 font-mono text-xs sm:text-sm text-emerald-900">
+              K Ca Na Mg Al Zn Fe Sn Pb (H) Cu Hg Ag Pt Au
+            </p>
+            <p class="mt-1 text-xs text-slate-500">排在 (H) 前面的金属能与稀酸置换出氢气，排在前面的能置换出后面的盐溶液金属。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 元素深度详情大弹窗（还原图 1 交互与全部动画） -->
+  <div
+    id="elementModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-3 sm:p-6 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div
+      id="elementModalCard"
+      class="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-2xl"
+    >
+      <!-- 弹窗顶部栏 -->
+      <div class="flex items-center justify-between border-b border-slate-100 bg-emerald-50/50 px-5 py-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-white">
+            <Atom class="h-4 w-4" />
+          </div>
+          <div>
+            <span class="text-sm sm:text-base font-bold text-slate-900">元素详情</span>
+            <span class="ml-2 hidden sm:inline text-xs text-slate-500">深入了解元素的性质、结构、用途与联系</span>
+          </div>
+        </div>
+        <button
+          id="modalCloseBtn"
+          type="button"
+          class="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+          aria-label="关闭弹窗"
+        >
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <!-- 弹窗主体：左侧快速元素列表 + 右侧详情区 -->
+      <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+        <!-- 左侧列表 -->
+        <aside class="flex w-full md:w-56 shrink-0 flex-col border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/60">
+          <div class="p-3">
+            <div class="relative">
+              <Search class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                id="modalSearchInput"
+                type="search"
+                placeholder="搜索元素..."
+                class="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+          <div id="modalElementList" class="flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto px-3 pb-3 flex-1"></div>
+        </aside>
+
+        <!-- 右侧详情内容 -->
+        <div id="modalDetailScroll" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          <!-- 头部元素横幅 -->
+          <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 p-4">
+            <div class="flex items-center gap-4">
+              <div class="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-white shadow-md shadow-emerald-500/20">
+                <span id="mBadgeNum" class="text-xs font-semibold leading-none opacity-90">8</span>
+                <span id="mBadgeSym" class="text-3xl font-black leading-tight">O</span>
+                <span id="mBadgeName" class="text-xs font-medium leading-none">氧</span>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="mTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900">氧 (Oxygen)</h2>
+                  <span id="mCatTag" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">非金属</span>
+                  <span id="mPeriodTag" class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-800">第 2 周期</span>
+                  <span id="mGroupTag" class="rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-800">第 VIA 族</span>
+                </div>
+                <p id="mSummary" class="mt-1.5 text-xs sm:text-sm text-slate-600"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 子 Tab 导航 -->
+          <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-3" id="modalSubTabs">
+            <button type="button" data-m-tab="basic" class="m-sub-tab rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer">基本信息</button>
+            <button type="button" data-m-tab="props" class="m-sub-tab rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">性质与变化</button>
+            <button type="button" data-m-tab="prep" class="m-sub-tab rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">存在与制取</button>
+            <button type="button" data-m-tab="uses" class="m-sub-tab rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">主要用途</button>
+            <button type="button" data-m-tab="extend" class="m-sub-tab rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">拓展知识</button>
+          </div>
+
+          <!-- 可交叉淡入的内容容器 -->
+          <div id="modalTabContent" class="space-y-4">
+            <!-- 动态填充 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style is:global>
+  @keyframes pt-orbit-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes pt-shell-draw {
+    from {
+      stroke-dashoffset: 620;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .pt-orbit-ring {
+    transform-origin: center;
+    animation: pt-orbit-spin var(--orbit-dur, 8s) linear infinite;
+  }
+
+  .pt-orbit-paused .pt-orbit-ring,
+  .pt-orbit-paused .pt-model-spin {
+    animation-play-state: paused !important;
+  }
+
+  .pt-shell-stroke {
+    stroke-dasharray: 620;
+    stroke-dashoffset: 0;
+    animation: pt-shell-draw 600ms ease-out both;
+  }
+
+  .pt-model-spin {
+    transform-origin: center;
+    animation: pt-orbit-spin 12s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pt-orbit-ring,
+    .pt-model-spin {
+      animation: none !important;
+    }
+    .pt-shell-stroke {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script define:vars={{ ELEMENTS, ELEMENT_CATEGORIES }}>
+  window.__PT_ELEMENTS__ = ELEMENTS;
+  window.__PT_CATEGORIES__ = ELEMENT_CATEGORIES;
+</script>
+
+<script>
+  import gsap from 'gsap';
+  import type { ChemicalElement, ElementCategoryMeta } from '../../data/elements';
+
+  const ELEMENTS: ChemicalElement[] = (window as unknown as { __PT_ELEMENTS__: ChemicalElement[] }).__PT_ELEMENTS__ || [];
+  const CATEGORIES: ElementCategoryMeta[] = (window as unknown as { __PT_CATEGORIES__: ElementCategoryMeta[] }).__PT_CATEGORIES__ || [];
+  const catMap = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+  const elMap = new Map(ELEMENTS.map((e) => [e.number, e]));
+
+  let selectedNum = 8;
+  let sideAtomMode: 'atom' | 'config' | 'diagram' = 'atom';
+  let sideOrbitPaused = false;
+  let activeLegendCat = 'all';
+
+  let modalNum = 8;
+  let modalSubTab: 'basic' | 'props' | 'prep' | 'uses' | 'extend' = 'basic';
+  let modalAtomMode: 'atom' | 'config' | 'diagram' = 'atom';
+  let modalPaused = false;
+  let modelDragAngle = { x: 0, y: 0 };
+
+  const sideDetailBody = document.getElementById('sideDetailBody')!;
+  const sideAtomVisual = document.getElementById('sideAtomVisual')!;
+  const sideOrbitToggleBtn = document.getElementById('sideOrbitToggleBtn')!;
+  const sideOrbitPauseIcon = document.getElementById('sideOrbitPauseIcon')!;
+  const sideOrbitPlayIcon = document.getElementById('sideOrbitPlayIcon')!;
+  const sideOrbitLabel = document.getElementById('sideOrbitLabel')!;
+
+  // 绘制 SVG 原子结构模型（支持 600ms 电子层描边绘制 + 6-10s/圈绕核运动 + 12s/圈拖拽容器）
+  const buildAtomSVG = (el: ChemicalElement, size = 168, animateDraw = false) => {
+    const cx = size / 2;
+    const cy = size / 2;
+    const maxR = size * 0.43;
+    const count = el.shells.length;
+    const step = count > 1 ? (maxR - 22) / (count - 1) : 0;
+
+    let rings = '';
+    el.shells.forEach((eCount, idx) => {
+      const r = count === 1 ? maxR * 0.62 : 22 + idx * step;
+      const dur = (6 + (idx % 3) * 1.6).toFixed(1);
+      const drawCls = animateDraw ? 'pt-shell-stroke' : '';
+      rings += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="none" stroke="#93C5FD" stroke-width="1.4" stroke-opacity="0.85" class="${drawCls}" />`;
+
+      let dots = '';
+      for (let i = 0; i < eCount; i++) {
+        const ang = (Math.PI * 2 * i) / eCount;
+        const ex = cx + Math.cos(ang) * r;
+        const ey = cy + Math.sin(ang) * r;
+        dots += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.4" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="1" />`;
+      }
+      rings += `<g class="pt-orbit-ring" style="--orbit-dur: ${dur}s; transform-origin: ${cx}px ${cy}px;">${dots}</g>`;
+    });
+
+    return `
+      <svg viewBox="0 0 ${size} ${size}" class="h-full w-full max-w-[${size}px] select-none">
+        <defs>
+          <radialGradient id="nucGrad-${size}" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#34D399" />
+            <stop offset="100%" stop-color="#059669" />
+          </radialGradient>
+        </defs>
+        ${rings}
+        <circle cx="${cx}" cy="${cy}" r="14" fill="url(#nucGrad-${size})" stroke="#FFFFFF" stroke-width="2" />
+        <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">+${el.number}</text>
+      </svg>
+    `;
+  };
+
+  // 绘制人教版“原子结构示意图”（+Z 弧线 + 电子数）
+  const buildShellDiagramSVG = (el: ChemicalElement) => {
+    const arcs = el.shells
+      .map((cnt, idx) => {
+        const r = 28 + idx * 14;
+        return `
+          <path d="M ${60 + r * 0.72} ${50 - r * 0.68} A ${r} ${r} 0 0 1 ${60 + r * 0.72} ${50 + r * 0.68}" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" />
+          <text x="${60 + r + 5}" y="53" fill="#065F46" font-size="11" font-weight="700">${cnt}</text>
+        `;
+      })
+      .join('');
+    return `
+      <svg viewBox="0 0 190 100" class="h-28 w-full max-w-[200px]">
+        <circle cx="56" cy="50" r="18" fill="#ECFDF5" stroke="#10B981" stroke-width="2" />
+        <text x="56" y="54" text-anchor="middle" fill="#065F46" font-size="12" font-weight="800">+${el.number}</text>
+        ${arcs}
+      </svg>
+    `;
+  };
+
+  const renderSideAtomVisual = (el: ChemicalElement) => {
+    sideAtomVisual.classList.toggle('pt-orbit-paused', sideOrbitPaused);
+    if (sideAtomMode === 'atom') {
+      sideAtomVisual.innerHTML = buildAtomSVG(el, 168, false);
+    } else if (sideAtomMode === 'config') {
+      sideAtomVisual.innerHTML = `
+        <div class="text-center space-y-2 px-2">
+          <div class="text-xs text-slate-500">基态电子排布式</div>
+          <div class="rounded-2xl bg-white px-4 py-3 font-mono text-sm sm:text-base font-bold text-emerald-700 border border-emerald-200/80 shadow-2xs">${el.config}</div>
+          <div class="text-xs text-slate-500">各能层电子数：${el.shells.join(' / ')}</div>
+        </div>
+      `;
+    } else {
+      sideAtomVisual.innerHTML = buildShellDiagramSVG(el);
+    }
+    gsap.fromTo(sideAtomVisual, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' });
+  };
+
+  const selectElement = (num: number) => {
+    const el = elMap.get(num);
+    if (!el) return;
+    selectedNum = num;
+
+    document.querySelectorAll<HTMLButtonElement>('.el-cell').forEach((cell) => {
+      const active = Number(cell.dataset.elNum) === num;
+      cell.classList.toggle('el-selected', active);
+      cell.classList.toggle('ring-2', active);
+      cell.classList.toggle('ring-emerald-500', active);
+      cell.classList.toggle('shadow-[0_0_16px_rgba(16,185,129,0.35)]', active);
+      cell.classList.toggle('z-10', active);
+    });
+
+    const meta = catMap[el.category];
+    document.getElementById('sideBadgeNum')!.textContent = String(el.number);
+    document.getElementById('sideBadgeSym')!.textContent = el.symbol;
+    document.getElementById('sideBadgeName')!.textContent = el.name;
+    document.getElementById('sideTitle')!.textContent = `${el.name} (${el.enName})`;
+    const catBadge = document.getElementById('sideCatBadge')!;
+    catBadge.textContent = meta?.label || '';
+    catBadge.className = `rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta?.badgeBg || 'bg-emerald-100 text-emerald-800'}`;
+    document.getElementById('sideMassText')!.textContent = `相对原子质量：${el.mass} · 第 ${el.period} 周期 ${el.groupLabel}`;
+    document.getElementById('sideShellText')!.textContent = `电子排布：${el.shells.join(', ')}`;
+
+    document.getElementById('sidePropsList')!.innerHTML = el.detail.chemicalProps
+      .slice(0, 3)
+      .map((p) => `<li>${p}</li>`)
+      .join('');
+    document.getElementById('sideUsesList')!.innerHTML = el.detail.uses
+      .slice(0, 3)
+      .map((u) => `<li><strong>${u.title}：</strong>${u.desc}</li>`)
+      .join('');
+
+    renderSideAtomVisual(el);
+    // 详情面板切换 300ms 淡入上移 12px
+    gsap.fromTo(sideDetailBody, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' });
+  };
+
+  document.getElementById('periodicGrid')?.addEventListener('click', (e) => {
+    const cell = (e.target as HTMLElement).closest<HTMLButtonElement>('.el-cell');
+    if (!cell) return;
+    selectElement(Number(cell.dataset.elNum));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.side-atom-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sideAtomMode = (btn.dataset.sideTab as 'atom' | 'config' | 'diagram') || 'atom';
+      document.querySelectorAll<HTMLButtonElement>('.side-atom-tab').forEach((b) => {
+        const act = b === btn;
+        b.className = act
+          ? 'side-atom-tab rounded-full bg-emerald-500 px-2.5 py-0.5 font-semibold text-white cursor-pointer'
+          : 'side-atom-tab rounded-full px-2.5 py-0.5 font-medium text-slate-600 hover:text-emerald-700 cursor-pointer';
+      });
+      const el = elMap.get(selectedNum);
+      if (el) renderSideAtomVisual(el);
+    });
+  });
+
+  sideOrbitToggleBtn.addEventListener('click', () => {
+    sideOrbitPaused = !sideOrbitPaused;
+    sideAtomVisual.classList.toggle('pt-orbit-paused', sideOrbitPaused);
+    sideOrbitPauseIcon.classList.toggle('hidden', sideOrbitPaused);
+    sideOrbitPlayIcon.classList.toggle('hidden', !sideOrbitPaused);
+    sideOrbitLabel.textContent = sideOrbitPaused ? '继续' : '暂停';
+  });
+
+  // 类别图例过滤 & 搜索过滤
+  const applyTableFilters = () => {
+    const q = (document.getElementById('ptSearchInput') as HTMLInputElement).value.trim().toLowerCase();
+    document.querySelectorAll<HTMLButtonElement>('.el-cell').forEach((cell) => {
+      const catMatch = activeLegendCat === 'all' || cell.dataset.elCat === activeLegendCat;
+      const qMatch = !q || (cell.dataset.elSearch || '').includes(q);
+      const active = catMatch && qMatch;
+      cell.classList.toggle('opacity-20', !active);
+    });
+    document.querySelectorAll<HTMLTableRowElement>('.el-list-row').forEach((row) => {
+      const qMatch = !q || (row.dataset.elSearch || '').includes(q);
+      row.classList.toggle('hidden', !qMatch);
+    });
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.legend-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeLegendCat = btn.dataset.legendCat || 'all';
+      document.querySelectorAll<HTMLButtonElement>('.legend-btn').forEach((b) => {
+        b.classList.toggle('ring-2', b === btn);
+        b.classList.toggle('ring-emerald-500', b === btn);
+      });
+      applyTableFilters();
+    });
+  });
+
+  document.getElementById('ptSearchInput')?.addEventListener('input', applyTableFilters);
+
+  // 显示设置复选框
+  const optShowNum = document.getElementById('optShowNum') as HTMLInputElement;
+  const optShowMass = document.getElementById('optShowMass') as HTMLInputElement;
+  const optSymbolOnly = document.getElementById('optSymbolOnly') as HTMLInputElement;
+
+  const syncCellDisplay = () => {
+    const symOnly = optSymbolOnly.checked;
+    document.querySelectorAll<HTMLElement>('.el-num').forEach((el) => el.classList.toggle('hidden', symOnly || !optShowNum.checked));
+    document.querySelectorAll<HTMLElement>('.el-mass').forEach((el) => el.classList.toggle('hidden', symOnly || !optShowMass.checked));
+    document.querySelectorAll<HTMLElement>('.el-name').forEach((el) => el.classList.toggle('hidden', symOnly));
+  };
+  [optShowNum, optShowMass, optSymbolOnly].forEach((c) => c.addEventListener('change', syncCellDisplay));
+
+  // 5 种视图模式切换
+  const viewPanels: Record<string, HTMLElement> = {
+    table: document.getElementById('viewTablePanel')!,
+    list: document.getElementById('viewListPanel')!,
+    cards: document.getElementById('viewCardsPanel')!,
+    compare: document.getElementById('viewComparePanel')!,
+    knowledge: document.getElementById('viewKnowledgePanel')!,
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.pt-view-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.ptView || 'table';
+      document.querySelectorAll<HTMLButtonElement>('.pt-view-tab').forEach((t) => {
+        const act = t === tab;
+        t.className = act
+          ? 'pt-view-tab inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer'
+          : 'pt-view-tab inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer';
+      });
+      Object.entries(viewPanels).forEach(([key, panel]) => {
+        panel.classList.toggle('hidden', key !== target);
+      });
+      document.getElementById('tableDisplayOpts')?.classList.toggle('hidden', target !== 'table');
+      gsap.fromTo(viewPanels[target], { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25 });
+    });
+  });
+
+  // 列表行点击打开弹窗
+  document.getElementById('elementTableBody')?.addEventListener('click', (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLTableRowElement>('.el-list-row');
+    if (!row) return;
+    openElementModal(Number(row.dataset.listNum));
+  });
+
+  // 视图 3：学习卡片 3D 翻转（500ms）
+  let cardPool = ELEMENTS.filter((e) => e.juniorKey);
+  let cardIdx = cardPool.findIndex((e) => e.number === 8);
+  if (cardIdx < 0) cardIdx = 0;
+  let cardFlipped = false;
+
+  const flashcardInner = document.getElementById('flashcardInner')!;
+  const renderFlashcard = () => {
+    const el = cardPool[cardIdx];
+    if (!el) return;
+    cardFlipped = false;
+    flashcardInner.style.transform = 'rotateY(0deg)';
+    document.getElementById('cardProgressText')!.textContent = `${cardIdx + 1} / ${cardPool.length}`;
+    document.getElementById('fcNum')!.textContent = `原子序数 ${el.number}`;
+    document.getElementById('fcSym')!.textContent = el.symbol;
+    document.getElementById('fcName')!.textContent = el.name;
+    document.getElementById('fcEnName')!.textContent = el.enName;
+    document.getElementById('fcBackTitle')!.textContent = `${el.number} · ${el.name} (${el.symbol})`;
+    document.getElementById('fcBackMass')!.textContent = `相对原子质量：${el.mass}`;
+    document.getElementById('fcBackPos')!.textContent = `第 ${el.period} 周期 ${el.groupLabel} · 电子层 ${el.shells.join(', ')}`;
+    document.getElementById('fcBackValence')!.textContent = el.detail.valence;
+    document.getElementById('fcBackSummary')!.textContent = el.detail.summary;
+    document.getElementById('fcBackMnemonic')!.textContent = el.detail.mnemonic
+      ? `💡 记忆口诀：${el.detail.mnemonic}`
+      : `💡 常见化合物：${el.detail.compounds}`;
+  };
+
+  document.getElementById('flashcardContainer')?.addEventListener('click', () => {
+    cardFlipped = !cardFlipped;
+    flashcardInner.style.transform = cardFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+  });
+
+  document.getElementById('cardPrevBtn')?.addEventListener('click', () => {
+    cardIdx = (cardIdx - 1 + cardPool.length) % cardPool.length;
+    renderFlashcard();
+  });
+  document.getElementById('cardNextBtn')?.addEventListener('click', () => {
+    cardIdx = (cardIdx + 1) % cardPool.length;
+    renderFlashcard();
+  });
+  document.getElementById('cardShuffleBtn')?.addEventListener('click', () => {
+    cardIdx = Math.floor(Math.random() * cardPool.length);
+    renderFlashcard();
+  });
+  document.getElementById('cardScopeJuniorBtn')?.addEventListener('click', (e) => {
+    cardPool = ELEMENTS.filter((el) => el.juniorKey);
+    cardIdx = 0;
+    (e.currentTarget as HTMLElement).className = 'rounded-full bg-emerald-500 px-3 py-1 font-semibold text-white cursor-pointer';
+    document.getElementById('cardScopeAllBtn')!.className = 'rounded-full px-3 py-1 font-medium text-slate-600 cursor-pointer';
+    renderFlashcard();
+  });
+  document.getElementById('cardScopeAllBtn')?.addEventListener('click', (e) => {
+    cardPool = ELEMENTS;
+    cardIdx = 0;
+    (e.currentTarget as HTMLElement).className = 'rounded-full bg-emerald-500 px-3 py-1 font-semibold text-white cursor-pointer';
+    document.getElementById('cardScopeJuniorBtn')!.className = 'rounded-full px-3 py-1 font-medium text-slate-600 cursor-pointer';
+    renderFlashcard();
+  });
+
+  // 视图 4：元素对比（250ms 两列卡片平滑展开）
+  const compareSelectA = document.getElementById('compareSelectA') as HTMLSelectElement;
+  const compareSelectB = document.getElementById('compareSelectB') as HTMLSelectElement;
+  const compareGrid = document.getElementById('compareGrid')!;
+
+  const populateCompareSelects = () => {
+    const opts = ELEMENTS.map((e) => `<option value="${e.number}">${e.number} · ${e.name} (${e.symbol})</option>`).join('');
+    compareSelectA.innerHTML = opts;
+    compareSelectB.innerHTML = opts;
+    compareSelectA.value = '8';
+    compareSelectB.value = '16';
+  };
+
+  const renderCompare = () => {
+    const a = elMap.get(Number(compareSelectA.value)) || ELEMENTS[7];
+    const b = elMap.get(Number(compareSelectB.value)) || ELEMENTS[15];
+    compareGrid.innerHTML = [a, b]
+      .map(
+        (el) => `
+      <div class="rounded-2xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/40 to-white p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="flex h-12 w-12 flex-col items-center justify-center rounded-xl bg-emerald-500 text-white font-bold">
+              <span class="text-[10px] leading-none">${el.number}</span>
+              <span class="text-lg leading-tight">${el.symbol}</span>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">${el.name} (${el.enName})</h3>
+              <p class="text-xs text-slate-500">${catMap[el.category]?.label} · 第 ${el.period} 周期 ${el.groupLabel}</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-xl bg-white p-2.5 border border-slate-100"><span class="text-slate-400">相对原子质量</span><div class="font-bold text-slate-800 mt-0.5">${el.mass}</div></div>
+          <div class="rounded-xl bg-white p-2.5 border border-slate-100"><span class="text-slate-400">电子层排布</span><div class="font-bold text-emerald-700 mt-0.5">${el.shells.join(', ')}</div></div>
+          <div class="rounded-xl bg-white p-2.5 border border-slate-100"><span class="text-slate-400">质子数 / 中子数</span><div class="font-bold text-slate-800 mt-0.5">${el.number} / ${el.neutrons}</div></div>
+          <div class="rounded-xl bg-white p-2.5 border border-slate-100"><span class="text-slate-400">常见化合价</span><div class="font-bold text-slate-800 mt-0.5">${el.detail.valence}</div></div>
+        </div>
+        <div class="rounded-xl bg-white p-3 border border-slate-100 text-xs text-slate-600 space-y-1">
+          <div><strong>状态：</strong>${el.detail.state}</div>
+          <div><strong>化学性质：</strong>${el.detail.chemicalProps[0] || ''}</div>
+          <div><strong>常见化合物：</strong>${el.detail.compounds}</div>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+    gsap.fromTo(compareGrid.children, { opacity: 0, scaleY: 0.94 }, { opacity: 1, scaleY: 1, duration: 0.25, stagger: 0.05, ease: 'power2.out' });
+  };
+
+  compareSelectA.addEventListener('change', renderCompare);
+  compareSelectB.addEventListener('change', renderCompare);
+
+  // 元素深度详情大弹窗（350ms 打开 + 600ms 电子层描边 + 12s 可拖拽模型 + 250ms 切换交叉淡入）
+  const elementModal = document.getElementById('elementModal')!;
+  const elementModalCard = document.getElementById('elementModalCard')!;
+  const modalElementList = document.getElementById('modalElementList')!;
+  const modalSearchInput = document.getElementById('modalSearchInput') as HTMLInputElement;
+  const modalTabContent = document.getElementById('modalTabContent')!;
+
+  const renderModalSidebar = () => {
+    const q = modalSearchInput.value.trim().toLowerCase();
+    const list = ELEMENTS.filter((e) => !q || `${e.number} ${e.symbol} ${e.name}`.toLowerCase().includes(q));
+    modalElementList.innerHTML = list
+      .map(
+        (e) => `
+      <button type="button" data-m-num="${e.number}" class="m-list-item flex shrink-0 items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+        e.number === modalNum ? 'bg-emerald-500 text-white font-semibold' : 'text-slate-700 hover:bg-emerald-50'
+      }">
+        <span class="flex items-center gap-2"><span class="w-6 font-bold">${e.symbol}</span><span>${e.name}</span></span>
+        <span class="text-[10px] opacity-75 tabular-nums">${e.number}</span>
+      </button>
+    `
+      )
+      .join('');
+  };
+
+  const renderModalTabBody = (el: ChemicalElement) => {
+    if (modalSubTab === 'basic') {
+      modalTabContent.innerHTML = `
+        <div class="grid gap-4 lg:grid-cols-12">
+          <!-- 左侧可拖拽原子结构模型 -->
+          <div class="lg:col-span-6 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700">原子结构交互模型（可拖拽旋转）</span>
+              <button id="mPauseBtn" type="button" class="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 hover:text-emerald-700 cursor-pointer">
+                ${modalPaused ? '继续旋转' : '暂停旋转'}
+              </button>
+            </div>
+            <div id="mAtomDragStage" class="relative flex h-56 items-center justify-center cursor-grab active:cursor-grabbing ${modalPaused ? 'pt-orbit-paused' : ''}">
+              <div id="mAtomRotatable" class="h-52 w-52 transition-transform duration-75">
+                ${
+                  modalAtomMode === 'atom'
+                    ? buildAtomSVG(el, 200, true)
+                    : modalAtomMode === 'config'
+                      ? `<div class="flex h-full flex-col items-center justify-center text-center"><div class="text-xs text-slate-500 mb-2">电子排布式</div><div class="rounded-2xl bg-white px-4 py-3 font-mono text-base font-bold text-emerald-700 border border-emerald-200">${el.config}</div></div>`
+                      : `<div class="flex h-full items-center justify-center">${buildShellDiagramSVG(el)}</div>`
+                }
+              </div>
+            </div>
+            <div class="mt-2 flex items-center justify-center gap-1.5">
+              <button type="button" data-ma-tab="atom" class="ma-tab rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${modalAtomMode === 'atom' ? 'bg-emerald-500 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-600'}">原子结构模型</button>
+              <button type="button" data-ma-tab="config" class="ma-tab rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${modalAtomMode === 'config' ? 'bg-emerald-500 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-600'}">电子排布图</button>
+              <button type="button" data-ma-tab="diagram" class="ma-tab rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${modalAtomMode === 'diagram' ? 'bg-emerald-500 text-white font-semibold' : 'bg-white border border-slate-200 text-slate-600'}">能层示意图</button>
+            </div>
+          </div>
+
+          <!-- 右侧核心参数 + 物理性质 -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-2xs transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md">
+              <h3 class="text-xs font-bold text-slate-800 mb-2.5">原子结构参数</h3>
+              <div class="grid grid-cols-2 gap-y-2 gap-x-4 text-xs">
+                <div class="flex justify-between"><span class="text-slate-400">原子序数</span><span class="font-semibold text-slate-800">${el.number}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">相对原子质量</span><span class="font-semibold text-slate-800">${el.mass}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">质子数</span><span class="font-semibold text-slate-800">${el.number}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">中子数（常见）</span><span class="font-semibold text-slate-800">${el.neutrons}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">电子数</span><span class="font-semibold text-slate-800">${el.number}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">电子排布</span><span class="font-semibold text-emerald-700">${el.shells.join(', ')}</span></div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-2xs transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md">
+              <h3 class="text-xs font-bold text-slate-800 mb-2.5">物理性质</h3>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">状态</span><span class="text-right text-slate-700">${el.detail.state}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">密度</span><span class="text-right text-slate-700">${el.detail.density}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">熔点 / 沸点</span><span class="text-right text-slate-700">${el.detail.meltingPoint} / ${el.detail.boilingPoint}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">溶解性</span><span class="text-right text-slate-700">${el.detail.solubility}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 绑定拖拽旋转 + 暂停
+      const dragStage = document.getElementById('mAtomDragStage');
+      const rotatable = document.getElementById('mAtomRotatable');
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+
+      dragStage?.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragStage.setPointerCapture(e.pointerId);
+      });
+      dragStage?.addEventListener('pointermove', (e) => {
+        if (!dragging || !rotatable) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        startX = e.clientX;
+        startY = e.clientY;
+        modelDragAngle.y += dx * 0.6;
+        modelDragAngle.x = Math.max(-45, Math.min(45, modelDragAngle.x - dy * 0.4));
+        rotatable.style.transform = `perspective(1000px) rotateX(${modelDragAngle.x}deg) rotateY(${modelDragAngle.y}deg)`;
+      });
+      dragStage?.addEventListener('pointerup', () => {
+        dragging = false;
+      });
+
+      document.getElementById('mPauseBtn')?.addEventListener('click', () => {
+        modalPaused = !modalPaused;
+        renderModalTabBody(el);
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('.ma-tab').forEach((b) => {
+        b.addEventListener('click', () => {
+          modalAtomMode = (b.dataset.maTab as 'atom' | 'config' | 'diagram') || 'atom';
+          renderModalTabBody(el);
+        });
+      });
+    } else if (modalSubTab === 'props') {
+      modalTabContent.innerHTML = `
+        <div class="rounded-2xl border border-slate-100 bg-white p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">化学性质与常见化合价（${el.detail.valence}）</h3>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-600 list-disc list-inside">
+            ${el.detail.chemicalProps.map((p) => `<li>${p}</li>`).join('')}
+          </ul>
+          ${el.detail.mnemonic ? `<div class="rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-800">💡 课堂口诀：${el.detail.mnemonic}</div>` : ''}
+        </div>
+      `;
+    } else if (modalSubTab === 'prep') {
+      modalTabContent.innerHTML = `
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="rounded-2xl border border-slate-100 bg-white p-5 space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">在自然界中的存在</h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-600 list-disc list-inside">
+              ${el.detail.existence.map((x) => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-5 space-y-2.5">
+            <h3 class="text-sm font-bold text-emerald-900">${el.detail.preparation?.title || '常见制取与获取'}</h3>
+            ${
+              el.detail.preparation
+                ? `<div class="rounded-xl bg-white p-3 font-mono text-xs sm:text-sm font-bold text-emerald-700 border border-emerald-200">${el.detail.preparation.equation}</div>
+                   <p class="text-xs sm:text-sm text-slate-600"><strong>装置与收集：</strong>${el.detail.preparation.method}</p>`
+                : `<p class="text-xs sm:text-sm text-slate-600">工业上通常通过矿石还原、电解或空气分离等方法获取对应单质。</p>`
+            }
+          </div>
+        </div>
+      `;
+    } else if (modalSubTab === 'uses') {
+      modalTabContent.innerHTML = `
+        <div class="grid gap-3 sm:grid-cols-3">
+          ${el.detail.uses
+            .map(
+              (u) => `
+            <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-2xs transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md">
+              <div class="text-sm font-bold text-emerald-700">${u.title}</div>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-600">${u.desc}</p>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+    } else {
+      modalTabContent.innerHTML = `
+        <div class="grid gap-3 sm:grid-cols-2">
+          ${
+            el.detail.allotropes
+              ? `<div class="rounded-2xl border border-slate-100 bg-white p-4 transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md"><div class="text-xs font-bold text-emerald-700">同素异形体</div><p class="mt-1 text-xs text-slate-600">${el.detail.allotropes}</p></div>`
+              : ''
+          }
+          <div class="rounded-2xl border border-slate-100 bg-white p-4 transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md"><div class="text-xs font-bold text-sky-700">常见化合物</div><p class="mt-1 text-xs text-slate-600">${el.detail.compounds}</p></div>
+          <div class="rounded-2xl border border-slate-100 bg-white p-4 transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md"><div class="text-xs font-bold text-purple-700">元素联系</div><p class="mt-1 text-xs text-slate-600">${el.detail.relations}</p></div>
+          <div class="rounded-2xl border border-slate-100 bg-white p-4 transition-all duration-[180ms] hover:-translate-y-[3px] hover:shadow-md"><div class="text-xs font-bold text-amber-700">生活实例</div><p class="mt-1 text-xs text-slate-600">${el.detail.dailyLife}</p></div>
+        </div>
+      `;
+    }
+    gsap.fromTo(modalTabContent, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.out' });
+  };
+
+  const renderModalContent = (num: number) => {
+    const el = elMap.get(num);
+    if (!el) return;
+    modalNum = num;
+    modelDragAngle = { x: 0, y: 0 };
+    const meta = catMap[el.category];
+    document.getElementById('mBadgeNum')!.textContent = String(el.number);
+    document.getElementById('mBadgeSym')!.textContent = el.symbol;
+    document.getElementById('mBadgeName')!.textContent = el.name;
+    document.getElementById('mTitle')!.textContent = `${el.name} (${el.enName})`;
+    document.getElementById('mCatTag')!.textContent = meta?.label || '';
+    document.getElementById('mPeriodTag')!.textContent = `第 ${el.period} 周期`;
+    document.getElementById('mGroupTag')!.textContent = el.groupLabel;
+    document.getElementById('mSummary')!.textContent = el.detail.summary;
+    renderModalSidebar();
+    renderModalTabBody(el);
+  };
+
+  const openElementModal = (num: number) => {
+    renderModalContent(num);
+    elementModal.classList.remove('hidden');
+    elementModal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    // 面板打开 350ms: opacity + scale(0.96 -> 1)
+    gsap.fromTo(
+      elementModalCard,
+      { opacity: 0, scale: 0.96 },
+      { opacity: 1, scale: 1, duration: 0.35, ease: 'power2.out' }
+    );
+  };
+
+  const closeElementModal = () => {
+    gsap.to(elementModalCard, {
+      opacity: 0,
+      scale: 0.96,
+      duration: 0.2,
+      onComplete: () => {
+        elementModal.classList.add('hidden');
+        elementModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      },
+    });
+  };
+
+  document.getElementById('openDetailModalBtn')?.addEventListener('click', () => openElementModal(selectedNum));
+  document.getElementById('modalCloseBtn')?.addEventListener('click', closeElementModal);
+  elementModal.addEventListener('click', (e) => {
+    if (e.target === elementModal) closeElementModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !elementModal.classList.contains('hidden')) closeElementModal();
+  });
+
+  modalSearchInput.addEventListener('input', renderModalSidebar);
+  modalElementList.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.m-list-item');
+    if (!btn) return;
+    renderModalContent(Number(btn.dataset.mNum));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.m-sub-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      modalSubTab = (btn.dataset.mTab as 'basic' | 'props' | 'prep' | 'uses' | 'extend') || 'basic';
+      document.querySelectorAll<HTMLButtonElement>('.m-sub-tab').forEach((b) => {
+        const act = b === btn;
+        b.className = act
+          ? 'm-sub-tab rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer'
+          : 'm-sub-tab rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-emerald-700 cursor-pointer';
+      });
+      const el = elMap.get(modalNum);
+      if (el) renderModalTabBody(el);
+    });
+  });
+
+  // 初始化
+  selectElement(8);
+  renderFlashcard();
+  populateCompareSelects();
+  renderCompare();
+</script>
