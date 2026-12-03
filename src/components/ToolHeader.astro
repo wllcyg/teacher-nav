@@ -1,5 +1,24 @@
 ---
 import AccountButton from './AccountButton.astro';
+import BrandLogo from './BrandLogo.astro';
+import {
+  Activity,
+  Award,
+  BookOpen,
+  ChevronLeft,
+  Compass,
+  GraduationCap,
+  Home,
+  LayoutGrid,
+  Maximize2,
+  Minimize2,
+  Presentation,
+  Printer,
+  Star,
+  Timer,
+  TrendingUp,
+  Users,
+} from 'lucide-astro';
 
 interface Props {
   activeTool:
@@ -27,58 +46,112 @@ const tools = [
 ] as const;
 ---
 
-<header class="w-full border-b border-emerald-950/5 bg-white/80 backdrop-blur-xl">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-    <!-- 左侧返回 -->
-    <a
-      href="/"
-      class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200/70 bg-white/90 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700"
-    >
-      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="m15 18-6-6 6-6" />
-      </svg>
-      <span>桌面</span>
-    </a>
+<header class="sticky top-0 z-30 w-full border-b border-emerald-950/5 bg-white/85 backdrop-blur-xl">
+  <!-- 第一层：全站主导航（与首页一致） -->
+  <div class="border-b border-emerald-950/5">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
+      <BrandLogo compact />
 
-    <!-- 中间工具切换（单行不换行，窄屏可横向滑动） -->
-    <nav class="flex items-center gap-1 overflow-x-auto rounded-full border border-emerald-950/5 bg-slate-100/70 p-1 backdrop-blur-md no-scrollbar">
-      {
-        tools.map((t) => (
-          <a
-            href={t.href}
-            class:list={[
-              'shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all',
-              activeTool === t.id
-                ? 'bg-emerald-500 text-white shadow-xs font-semibold'
-                : 'text-slate-600 hover:bg-emerald-50/80 hover:text-emerald-700',
-            ]}
-          >
-            {t.label}
-          </a>
-        ))
-      }
-    </nav>
+      <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+        <a
+          href="/"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <Home class="h-4 w-4" />
+          <span>首页</span>
+        </a>
+        <a
+          href="/tools/roll-call"
+          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 font-semibold text-emerald-700"
+        >
+          <LayoutGrid class="h-4 w-4" />
+          <span>课堂工具</span>
+        </a>
+        <a
+          href="/#nav-section"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <Compass class="h-4 w-4" />
+          <span>教学资源</span>
+        </a>
+        <a
+          href="/classes"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <GraduationCap class="h-4 w-4" />
+          <span>班级管理</span>
+        </a>
+        <a
+          href="/#favorites-panel"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-slate-600 transition-colors hover:bg-emerald-50/70 hover:text-emerald-700"
+        >
+          <Star class="h-4 w-4" />
+          <span>我的常用</span>
+        </a>
+      </nav>
 
-    <!-- 右侧功能区 -->
-    <div class="flex shrink-0 items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
+        <AccountButton />
+      </div>
+    </div>
+  </div>
+
+  <!-- 第二层：课堂工具快捷切换栏 -->
+  <div class="bg-emerald-50/35">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
       <a
-        href="/classes"
-        class="hidden md:inline-flex shrink-0 whitespace-nowrap rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
+        href="/"
+        class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/80 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-700"
       >
-        班级管理
+        <ChevronLeft class="h-3.5 w-3.5 shrink-0" />
+        <span>返回桌面</span>
       </a>
-      <AccountButton />
-      <button
-        id="fullscreenBtn"
-        type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
-        title="切换全屏投屏"
-      >
-        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-        </svg>
-        <span class="hidden sm:inline" id="fullscreenLabel">全屏</span>
-      </button>
+
+      <nav class="flex items-center gap-1 overflow-x-auto rounded-full border border-emerald-950/5 bg-white/90 p-1 shadow-2xs no-scrollbar">
+        {
+          tools.map((t) => (
+            <a
+              href={t.href}
+              class:list={[
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-all',
+                activeTool === t.id
+                  ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-xs shadow-emerald-600/20 font-semibold'
+                  : 'text-slate-600 hover:bg-emerald-50/80 hover:text-emerald-700',
+              ]}
+            >
+              {t.id === 'roll-call' && <Users class="h-3.5 w-3.5" />}
+              {t.id === 'timer' && <Timer class="h-3.5 w-3.5" />}
+              {t.id === 'grouping' && <LayoutGrid class="h-3.5 w-3.5" />}
+              {t.id === 'certificate' && <Award class="h-3.5 w-3.5" />}
+              {t.id === 'noise-monitor' && <Activity class="h-3.5 w-3.5" />}
+              {t.id === 'copybook' && <Printer class="h-3.5 w-3.5" />}
+              {t.id === 'whiteboard' && <Presentation class="h-3.5 w-3.5" />}
+              {t.id === 'function-plot' && <TrendingUp class="h-3.5 w-3.5" />}
+              <span>{t.label}</span>
+            </a>
+          ))
+        }
+      </nav>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <a
+          href="/classes"
+          class="hidden lg:inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:text-emerald-700"
+        >
+          <GraduationCap class="h-3.5 w-3.5" />
+          <span>班级管理</span>
+        </a>
+        <button
+          id="fullscreenBtn"
+          type="button"
+          class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+          title="切换全屏投屏"
+        >
+          <Maximize2 id="fullscreenIconMax" class="h-3.5 w-3.5 shrink-0" />
+          <Minimize2 id="fullscreenIconMin" class="hidden h-3.5 w-3.5 shrink-0" />
+          <span class="hidden sm:inline" id="fullscreenLabel">全屏</span>
+        </button>
+      </div>
     </div>
   </div>
 </header>
@@ -86,10 +159,14 @@ const tools = [
 <script>
   const btn = document.getElementById('fullscreenBtn');
   const label = document.getElementById('fullscreenLabel');
+  const iconMax = document.getElementById('fullscreenIconMax');
+  const iconMin = document.getElementById('fullscreenIconMin');
 
   const syncLabel = () => {
-    if (!label) return;
-    label.textContent = document.fullscreenElement ? '退出' : '全屏';
+    const isFs = Boolean(document.fullscreenElement);
+    if (label) label.textContent = isFs ? '退出' : '全屏';
+    iconMax?.classList.toggle('hidden', isFs);
+    iconMin?.classList.toggle('hidden', !isFs);
   };
 
   btn?.addEventListener('click', async () => {
@@ -98,7 +175,6 @@ const tools = [
     } else {
       await document.exitFullscreen?.();
     }
-    syncLabel();
   });
 
   document.addEventListener('fullscreenchange', syncLabel);

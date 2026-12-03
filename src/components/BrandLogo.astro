@@ -1,0 +1,51 @@
+---
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<a href="/" class="flex shrink-0 items-center gap-2.5 group">
+  <div class:list={[
+    'flex shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 to-green-100/70 shadow-2xs transition-transform duration-200 group-hover:scale-105',
+    compact ? 'h-8 w-8 p-1' : 'h-9 w-9 p-1',
+  ]}>
+    <svg viewBox="0 0 128 128" fill="none" class="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="logoLeafL" x1="34" y1="42" x2="64" y2="82" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#84CC16" />
+          <stop offset="100%" stop-color="#16A34A" />
+        </linearGradient>
+        <linearGradient id="logoLeafR" x1="62" y1="30" x2="98" y2="82" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#A3E635" />
+          <stop offset="100%" stop-color="#15803D" />
+        </linearGradient>
+        <linearGradient id="logoBook" x1="20" y1="86" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#16A34A" />
+          <stop offset="50%" stop-color="#059669" />
+          <stop offset="100%" stop-color="#15803D" />
+        </linearGradient>
+        <linearGradient id="logoArc" x1="24" y1="48" x2="96" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#22C55E" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#A3E635" stop-opacity="0.2" />
+        </linearGradient>
+      </defs>
+      <path d="M22 54 C36 28 66 20 92 26" stroke="url(#logoArc)" stroke-width="3.5" stroke-linecap="round" />
+      <path d="M100 16 L102.8 23.2 L110 26 L102.8 28.8 L100 36 L97.2 28.8 L90 26 L97.2 23.2 Z" fill="#FACC15" />
+      <path d="M28 74 C43 70 55 74 62 84 C52 79 40 78 28 80 Z" fill="#5EEAD4" fill-opacity="0.8" />
+      <path d="M100 74 C85 70 73 74 66 84 C76 79 88 78 100 80 Z" fill="#5EEAD4" fill-opacity="0.8" />
+      <path d="M22 72 L18 93 C37 90 53 95 64 104 C75 95 91 90 110 93 L106 72 L99 73 L101 87 C85 85 72 90 64 97 C56 90 43 85 27 87 L29 73 Z" fill="url(#logoBook)" />
+      <path d="M62 82 C46 76 34 62 34 44 C48 44 60 56 62 82 Z" fill="url(#logoLeafL)" />
+      <path d="M63 85 C64 56 76 38 96 34 C96 58 82 76 63 85 Z" fill="url(#logoLeafR)" />
+    </svg>
+  </div>
+  <div class="leading-tight">
+    <div class:list={['font-bold tracking-tight text-emerald-800', compact ? 'text-sm sm:text-base' : 'text-base']}>
+      青禾教研
+    </div>
+    <div class:list={['hidden sm:block text-slate-500', compact ? 'text-[10px]' : 'text-[11px]']}>
+      教师教学导航与课堂工具箱
+    </div>
+  </div>
+</a>
